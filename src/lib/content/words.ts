@@ -4,9 +4,9 @@ const list: Word[] = [
   // Greetings
   { id: "hello", en: "hello", he: "שלום", pic: "👋", theme: "greetings" },
   { id: "goodbye", en: "goodbye", he: "להתראות", pic: "🚶", theme: "greetings" },
-  { id: "yes", en: "yes", he: "כן", pic: "👍", theme: "greetings" },
-  { id: "no", en: "no", he: "לא", pic: "🙅", theme: "greetings" },
-  { id: "thank-you", en: "thank you", he: "תודה", pic: "💐", theme: "greetings" },
+  { id: "yes", en: "yes", he: "כן", pic: "✅", theme: "greetings" },
+  { id: "no", en: "no", he: "לא", pic: "❌", theme: "greetings" },
+  { id: "thank-you", en: "thank you", he: "תודה", pic: "🙏", theme: "greetings" },
   { id: "ok", en: "OK", he: "בסדר", pic: "👌", theme: "greetings" },
 
   // Colours
@@ -58,22 +58,14 @@ export function word(id: string): Word {
   return w;
 }
 
-/**
- * Speakable approximations of letter *sounds* (not names) for the TTS
- * fallback. Recorded voice-actor audio replaces these in production.
- */
-export const LETTER_SOUNDS: Record<string, string> = {
-  a: "ah",
-  b: "buh",
-  c: "kuh",
-  d: "duh",
-  e: "eh",
-  f: "fff",
-  g: "guh",
-  h: "hah",
-  i: "ih",
-  j: "juh",
-  k: "kuh",
-  l: "lll",
-  m: "mmm",
-};
+/** Words that start with the look-alike letters, for the b/d Detective. */
+export const DETECTIVE_WORDS: { en: string; pic: string; letter: "b" | "d" }[] = [
+  { en: "ball", pic: "⚽", letter: "b" },
+  { en: "bag", pic: "👜", letter: "b" },
+  { en: "bed", pic: "🛏️", letter: "b" },
+  { en: "banana", pic: "🍌", letter: "b" },
+  { en: "dog", pic: "🐶", letter: "d" },
+  { en: "dad", pic: "👨", letter: "d" },
+  { en: "duck", pic: "🦆", letter: "d" },
+  { en: "door", pic: "🚪", letter: "d" },
+];

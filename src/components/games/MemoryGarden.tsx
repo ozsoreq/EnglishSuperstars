@@ -18,7 +18,7 @@ interface Card {
 }
 
 export function MemoryGarden({ activity, onDone }: GameProps) {
-  const pairs = useMemo(() => shuffle(activity.words).slice(0, activity.words.length >= 4 ? 4 : 3), [activity.words]);
+  const pairs = useMemo(() => shuffle(activity.words).slice(0, 3), [activity.words]);
   const cards = useMemo<Card[]>(
     () => shuffle(pairs.flatMap((id) => [{ key: `${id}-p`, wordId: id, face: "pic" as const }, { key: `${id}-w`, wordId: id, face: "word" as const }])),
     [pairs],
@@ -42,7 +42,8 @@ export function MemoryGarden({ activity, onDone }: GameProps) {
     const [a, b] = now.map((k) => cards.find((c) => c.key === k)!);
     if (a.wordId === b.wordId) {
       cheer(el, a.wordId);
-      void hearWord(a.wordId);
+      // Turning a word card already says it; say it here only when the picture came last.
+      if (card.face === "pic") void hearWord(a.wordId);
       tracker.finish(a.wordId);
       const done = [...matched, a.wordId];
       setMatched(done);
@@ -65,11 +66,9 @@ export function MemoryGarden({ activity, onDone }: GameProps) {
     }
   };
 
-  const cols = cards.length === 8 ? "grid-cols-3 sm:grid-cols-4" : "grid-cols-3";
   return (
     <div className="flex h-full flex-col items-center gap-4">
-      <p className="text-lg text-cream/90">הפכו שני פרחים ומצאו תמונה ומילה שמתאימות</p>
-      <div className={`grid ${cols} gap-3`} dir="ltr">
+      <div className="grid grid-cols-3 gap-3" dir="ltr">
         {cards.map((c) => {
           const shown = open.includes(c.key) || matched.includes(c.wordId);
           const w = WORDS[c.wordId];

@@ -1,21 +1,25 @@
 "use client";
-/** In-flow caption for everything Luna says (every spoken prompt is also written). */
+/**
+ * Caption for everything Luna says. With `rest`, it falls back to the task at
+ * hand once she's done, so there is one place on screen that says what to do.
+ */
 import { AnimatePresence, m as motion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import { on } from "@/lib/events";
 import { En } from "./En";
 import { Emoji } from "@/components/Emoji";
 
-export function Caption({ className = "" }: { className?: string }) {
-  const [caption, setCaption] = useState<{ he?: string; en?: string } | null>(null);
+export function Caption({ className = "", rest, icon = true }: { className?: string; rest?: string; icon?: boolean }) {
+  const [said, setSaid] = useState<{ he?: string; en?: string } | null>(null);
+  const caption = said ?? (rest ? { he: rest, en: undefined } : null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
     const off = on("luna.say", (c) => {
       clearTimeout(timer.current);
-      setCaption(c);
+      setSaid(c);
       const len = (c.he?.length ?? 0) + (c.en?.length ?? 0);
-      timer.current = setTimeout(() => setCaption(null), 3500 + len * 70);
+      timer.current = setTimeout(() => setSaid(null), 3500 + len * 70);
     });
     return () => {
       off();
@@ -35,9 +39,11 @@ export function Caption({ className = "" }: { className?: string }) {
             transition={{ type: "spring", stiffness: 400, damping: 24 }}
             className="flex max-w-xl items-center gap-2 rounded-3xl border-[3px] border-night-deep bg-cream px-4 py-2 text-night-deep"
           >
-            <span className="text-2xl" aria-hidden>
-              <Emoji e="🦊" />
-            </span>
+            {icon && (
+              <span className="text-2xl" aria-hidden>
+                <Emoji e="🦊" />
+              </span>
+            )}
             <span>
               {caption.he && <span className="block font-medium leading-snug">{caption.he}</span>}
               {caption.en && (

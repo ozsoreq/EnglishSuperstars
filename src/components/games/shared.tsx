@@ -6,7 +6,7 @@ import type { Chapter } from "@/lib/content/types";
 import { ALL_WORDS, WORDS } from "@/lib/content/words";
 import { emit } from "@/lib/events";
 import type { Line } from "@/lib/lines";
-import { lunaSay } from "@/lib/luna";
+import { introDone, lunaSay } from "@/lib/luna";
 import type { Activity, ActivityResult } from "@/lib/mission";
 import type { Quality } from "@/lib/srs";
 import { Emoji } from "@/components/Emoji";
@@ -160,6 +160,27 @@ export function useRounds(total: number, onFinish: () => void) {
   }, [round, total, finish]);
 
   return { round, advance };
+}
+
+/**
+ * Say each round's prompt once. The first one waits for Luna to finish
+ * introducing the game, and is skipped if the child already moved on.
+ */
+export function usePrompt(round: number, total: number, prompt: () => void, delay = 400) {
+  const say = useRef(prompt);
+  say.current = prompt;
+  useEffect(() => {
+    if (round >= total) return;
+    let live = true;
+    void (async () => {
+      const heard = round > 0 || (await introDone());
+      await wait(delay);
+      if (live && heard) say.current();
+    })();
+    return () => {
+      live = false;
+    };
+  }, [round, total, delay]);
 }
 
 /** Small wait helper for pacing between rounds. */

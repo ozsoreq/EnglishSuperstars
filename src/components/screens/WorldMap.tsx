@@ -8,6 +8,7 @@ import { lunaSay } from "@/lib/luna";
 import type { Profile } from "@/lib/store";
 import { Btn } from "../Btn";
 import { En } from "../En";
+import { Caption } from "../Caption";
 import { Luna } from "../Luna";
 import { Emoji } from "@/components/Emoji";
 
@@ -17,7 +18,7 @@ const SPOTS = [
   { x: 70, y: 52 },
   { x: 25, y: 37 },
   { x: 72, y: 22 },
-  { x: 35, y: 10 },
+  { x: 35, y: 13 },
 ];
 
 export function WorldMap({ profile, onIsland, onBack }: { profile: Profile; onIsland: (id: string) => void; onBack: () => void }) {
@@ -31,7 +32,7 @@ export function WorldMap({ profile, onIsland, onBack }: { profile: Profile; onIs
         <h1 className="text-2xl font-bold">מפת הים</h1>
         <span className="w-14" />
       </header>
-      <div className="relative mx-auto my-4 w-full max-w-[560px] flex-1 overflow-hidden rounded-[32px] border-[3px] border-night-deep bg-gradient-to-b from-[#2b4f86] to-[#3a8fb5]" style={{ minHeight: 560 }}>
+      <div className="relative mx-auto my-3 w-full max-w-[560px] flex-1 overflow-hidden rounded-[32px] border-[3px] border-night-deep bg-gradient-to-b from-[#2b4f86] to-[#3a8fb5]" style={{ minHeight: 560 }}>
         {/* dotted sea route, right-to-left upward */}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
           <polyline
@@ -92,8 +93,9 @@ export function WorldMap({ profile, onIsland, onBack }: { profile: Profile; onIs
           );
         })}
       </div>
-      <div className="pointer-events-none fixed bottom-3 start-3">
-        <Luna size={100} bubbleSide="above-start" />
+      <div className="mx-auto flex w-full max-w-[560px] items-center gap-2 px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
+        <Luna size={76} bubble={false} className="shrink-0" />
+        <Caption className="min-w-0 flex-1" icon={false} rest="כל אי הוא הרפתקה. מתחילים בחוף הצלילים!" />
       </div>
     </div>
   );

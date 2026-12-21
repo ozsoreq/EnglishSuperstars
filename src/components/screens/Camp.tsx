@@ -25,6 +25,7 @@ import {
 } from "@/lib/store";
 import { Avatar } from "../Avatar";
 import { Btn } from "../Btn";
+import { Caption } from "../Caption";
 import { En } from "../En";
 import { Luna } from "../Luna";
 import { MicButton } from "../MicButton";
@@ -80,23 +81,48 @@ export function Camp({ profile, onBack }: { profile: Profile; onBack: () => void
       </header>
 
       {/* Camp scene: everything bought stays here */}
-      <section className="chunky relative h-44 overflow-hidden bg-gradient-to-b from-[#3d3f7a] via-[#5a5aa0] to-sand">
-        <div className="stars-bg twinkle absolute inset-0" />
-        <div className="absolute bottom-3 start-4 flex items-end gap-2">
-          <Avatar profile={profile} size={64} />
+      <section className="chunky relative h-52 shrink-0 overflow-hidden bg-[#2f3f7f]">
+        <svg viewBox="0 0 400 208" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden>
+          <defs>
+            <linearGradient id="camp-sky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#25275a" />
+              <stop offset="100%" stopColor="#6a5fb0" />
+            </linearGradient>
+          </defs>
+          <rect width="400" height="208" fill="url(#camp-sky)" />
+          <circle cx="68" cy="42" r="20" fill="#FFF4D6" />
+          <circle cx="60" cy="37" r="17" fill="#2c2d63" />
+          {[[130, 26], [190, 48], [250, 22], [310, 52], [360, 28], [160, 70], [285, 78]].map(([x, y]) => (
+            <circle key={x} cx={x} cy={y} r="1.8" fill="#fff" opacity="0.8" />
+          ))}
+          <path d="M0 140 Q70 84 150 128 T300 116 T400 126 V208 H0Z" fill="#3f5f8f" />
+          <path d="M0 160 Q110 126 220 152 T400 146 V208 H0Z" fill="#3f8f78" />
+          <path d="M0 182 Q140 160 400 176 V208 H0Z" fill="#5cbf8a" />
+        </svg>
+        <div className="absolute bottom-2 start-3 flex items-end gap-1">
+          <Luna size={84} bubble={false} />
+          <Avatar profile={profile} size={60} />
           {pet && (
             <motion.span className="text-4xl" animate={{ y: [0, -6, 0] }} transition={{ duration: 1, repeat: Infinity }}>
               <Emoji e={pet.emoji} />
             </motion.span>
           )}
         </div>
-        <div className="absolute bottom-2 end-3 flex max-w-[60%] flex-wrap-reverse justify-end gap-1 text-4xl">
+        <div className="absolute bottom-3 end-3 flex max-w-[45%] flex-wrap-reverse justify-end gap-1 text-4xl">
           {ownedCamp.map((c) => (
             <motion.span key={c.id} initial={{ scale: 0, y: -30 }} animate={{ scale: [0, 1.25, 0.9, 1], y: 0 }} transition={{ duration: 0.5 }} title={c.he}>
               <Emoji e={c.emoji} />
             </motion.span>
           ))}
-          {ownedCamp.length === 0 && <span className="text-base text-night-deep/70">המחנה מחכה לבנייה…</span>}
+          {ownedCamp.length === 0 && (
+            <button
+              type="button"
+              onClick={() => setTab("camp")}
+              className="grid min-h-16 place-items-center rounded-3xl border-[3px] border-dashed border-cream/70 bg-night-deep/50 px-4 text-base font-bold"
+            >
+              מה נבנה כאן?
+            </button>
+          )}
         </div>
       </section>
 
@@ -123,8 +149,9 @@ export function Camp({ profile, onBack }: { profile: Profile; onBack: () => void
         </motion.section>
       </AnimatePresence>
 
-      <div className="pointer-events-none fixed bottom-3 start-3 z-30">
-        <Luna size={90} bubbleSide="above-start" />
+      {/* Luna's words float over the shop only while she talks. */}
+      <div className="pointer-events-none fixed inset-x-4 bottom-4 z-30">
+        <Caption />
       </div>
     </div>
   );

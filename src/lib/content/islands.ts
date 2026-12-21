@@ -17,12 +17,11 @@ const soundShore: Chapter[] = [
     },
     treasure: { emoji: "🐚", he: "צדף השלום", en: "Hello Shell" },
     words: ["hello", "goodbye", "yes", "no", "thank-you", "ok"],
-    games: ["greet", "say", "bubble", "memory"],
+    games: ["greet", "say", "bubble"],
     gameIntro: {
       greet: "חברים באים ויוצאים מהמאורה. בחרו מה אומרים להם באנגלית!",
       say: "תגידו את המילה ללונה, והחבר הישן יתעורר!",
       bubble: "הקשיבו למילה ופוצצו את הבועה הנכונה כדי להעיר את הציפורים.",
-      memory: "מצאו זוגות בגן הפרחים כדי שהפרחים יפתחו.",
     },
   },
   {
@@ -56,7 +55,7 @@ const soundShore: Chapter[] = [
     letters: ["a", "b", "c", "d"],
     quest: "לאסוף את צדפי הצלילים",
     problem: {
-      he: "הרוח פיזרה את צדפי הצלילים על כל החוף! כל צדף שר צליל של אות. בואו נאסוף אותם.",
+      he: "הרוח פיזרה את צדפי הצלילים על כל החוף! כל צדף מחביא אות. בואו נאסוף אותם.",
       en: "The wind scattered the sound shells!",
     },
     restoreLine: "אספנו צדף שר!",
@@ -74,7 +73,7 @@ const soundShore: Chapter[] = [
     gameIntro: {
       trace: "ציירו את האות עם האצבע על החול, לפי הנקודות הנוצצות.",
       train: "רכבת הצדפים צריכה קרונות! חברו את האותיות הנכונות.",
-      detective: "הבלשית לונה צריכה עזרה: מיינו כל אות לזכוכית המגדלת הנכונה.",
+      detective: "יש שתי אותיות שנראות כמעט אותו דבר! הקשיבו למילה, ומצאו באיזו אות היא מתחילה.",
       bubble: "צדפים בתוך בועות! פוצצו את הצדף של המילה שאתם שומעים.",
     },
   },
@@ -198,7 +197,7 @@ const soundShore: Chapter[] = [
     treasure: { emoji: "🏆", he: "גביע חוף הצלילים", en: "Sound Shore Trophy" },
     words: ["insect", "jellyfish", "kite", "lemon", "moon"],
     trainWords: [
-      { word: "jam", pic: "🍓", he: "ריבה" },
+      { word: "milk", pic: "🥛", he: "חלב" },
       { word: "kid", pic: "🧒", he: "ילד" },
       { word: "leg", pic: "🦵", he: "רגל" },
       { word: "dig", pic: "⛏️", he: "לחפור" },

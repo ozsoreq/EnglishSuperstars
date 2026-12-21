@@ -8,7 +8,7 @@ import { L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
 import { Picture } from "../Picture";
 import { En } from "../En";
-import { Pips, SpeakerButton, cheer, distractors, hearWord, nudge, shuffle, useTracker, wait, type GameProps, useRounds } from "./shared";
+import { Pips, SpeakerButton, cheer, distractors, hearWord, nudge, shuffle, usePrompt, useTracker, wait, type GameProps, useRounds } from "./shared";
 import { Emoji } from "@/components/Emoji";
 
 const SPOTS = [
@@ -50,9 +50,8 @@ export function BubblePop({ activity, onDone }: GameProps) {
     setPopped(null);
     setReveal(false);
     busy.current = false;
-    const t = setTimeout(prompt, 450);
-    return () => clearTimeout(t);
-  }, [target, prompt]);
+  }, [target]);
+  usePrompt(round, rounds.length, prompt);
 
   const next = async () => {
     await wait(900);
@@ -97,10 +96,7 @@ export function BubblePop({ activity, onDone }: GameProps) {
   return (
     <div className="flex h-full flex-col items-center gap-3">
       <Pips done={round} total={rounds.length} />
-      <div className="flex items-center gap-3">
-        <SpeakerButton onClick={prompt} />
-        <span className="text-lg text-cream/90">מה שמעתם? פוצצו את הבועה!</span>
-      </div>
+      <SpeakerButton onClick={prompt} />
       <div className="relative w-full max-w-xl flex-1" style={{ minHeight: 340 }}>
         <AnimatePresence>
           {choices.map((id, i) => {
@@ -147,7 +143,7 @@ export function BubblePop({ activity, onDone }: GameProps) {
                 }}
                 whileTap={{ scale: 0.9 }}
               >
-                <Picture pic={WORDS[id].pic} size={70} />
+                <Picture pic={WORDS[id].pic} size={WORDS[id].theme === "numbers" ? 104 : 76} />
                 {reveal && isTarget && (
                   <span className="absolute -bottom-8 rounded-full bg-cream px-3 text-xl font-bold text-night-deep">
                     <En>{WORDS[id].en}</En>

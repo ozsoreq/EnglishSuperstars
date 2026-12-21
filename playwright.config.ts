@@ -10,6 +10,8 @@ export default defineConfig({
   workers: process.env.CI ? 2 : 3,
   reporter: [["list"]],
   use: {
+    // Set E2E_CHROMIUM when the installed browser doesn't match this Playwright version.
+    launchOptions: process.env.E2E_CHROMIUM ? { executablePath: process.env.E2E_CHROMIUM } : {},
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

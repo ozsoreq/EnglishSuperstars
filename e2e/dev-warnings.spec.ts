@@ -31,7 +31,7 @@ test("no React warnings across the app (dev build)", async ({ page }, info) => {
   await page.getByRole("button", { name: "חזרה" }).click();
   await page.getByRole("button", { name: "יומן", exact: true }).click();
   await page.getByRole("button", { name: "חזרה" }).click();
-  await page.getByRole("button", { name: "ים", exact: true }).click();
+  await page.getByRole("button", { name: "איים", exact: true }).click();
   await page.getByRole("button", { name: "חזרה" }).click();
   await openDebugPanel(page);
   await page.getByRole("button", { name: "Goodnight (bedtime)" }).click();

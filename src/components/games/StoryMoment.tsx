@@ -67,8 +67,9 @@ export function StoryMoment({ activity, chapter, onDone }: GameProps) {
     sfx("whoosh");
     setRestored((r) => [...r, id]);
     emit("answer.correct", { wordId: id });
-    void lunaSay(L.restore(chapter));
-    await wait(1500);
+    // Her cheer is a treat, not a refrain: only for the first word and the last.
+    const cheerNow = i === 0 || i + 1 >= words.length;
+    await Promise.all([cheerNow ? lunaSay(L.restore(chapter)) : null, wait(cheerNow ? 1500 : 1000)]);
     if (i + 1 >= words.length) {
       const all = spoke ? [...said, id] : said;
       const quality: Record<string, Quality> = Object.fromEntries(words.map((x) => [x, all.includes(x) ? 4 : 3]));

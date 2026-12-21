@@ -12,7 +12,7 @@ import { GREET_SCENES, L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
 import { En } from "../En";
 import { Emoji } from "../Emoji";
-import { Pips, SpeakerButton, cheer, distractors, hearWord, nudge, shuffle, useRounds, useTracker, wait, type GameProps } from "./shared";
+import { Pips, SpeakerButton, cheer, distractors, hearWord, nudge, shuffle, usePrompt, useRounds, useTracker, wait, type GameProps } from "./shared";
 
 /** How the child feels about an offer — tells them which answer fits. */
 const FEELING: Record<string, string> = { yes: "😋", no: "🤢", ok: "😊" };
@@ -42,9 +42,8 @@ export function GreetTalk({ activity, onDone }: GameProps) {
     setReveal(false);
     setHearts(false);
     busy.current = false;
-    const t = setTimeout(() => void lunaSay(L.greetScene(target)), 700);
-    return () => clearTimeout(t);
   }, [target]);
+  usePrompt(round, rounds.length, () => void (target && lunaSay(L.greetScene(target))), 700);
 
   const choose = async (id: string, el: HTMLElement) => {
     const mine = round;
@@ -132,12 +131,9 @@ export function GreetTalk({ activity, onDone }: GameProps) {
         )}
       </div>
 
-      <div className="flex items-center gap-3">
-        <SpeakerButton label="להקשיב לסיפור שוב" onClick={() => void lunaSay(L.greetScene(target))} />
-        <span className="text-lg text-cream/90">מה אומרים באנגלית?</span>
-      </div>
+      <SpeakerButton label="להקשיב לסיפור שוב" onClick={() => void lunaSay(L.greetScene(target))} />
 
-      <div className="flex flex-wrap justify-center gap-3" dir="ltr">
+      <div className="grid w-full max-w-md grid-cols-3 gap-2 sm:gap-3" dir="ltr">
         {cards.map((id) => (
           <motion.button
             key={`${round}-${id}`}
@@ -147,10 +143,10 @@ export function GreetTalk({ activity, onDone }: GameProps) {
             whileTap={{ scale: 0.9 }}
             animate={{ x: wiggle === id ? [0, -10, 10, -6, 6, 0] : 0, scale: reveal && id === target ? [1, 1.08, 1] : 1 }}
             transition={reveal && id === target ? { duration: 0.8, repeat: Infinity } : { duration: 0.4 }}
-            className={`chunky flex min-h-20 min-w-28 flex-col items-center justify-center bg-cream px-4 py-2 text-night-deep ${reveal && id === target ? "ring-4 ring-gold" : ""}`}
+            className={`chunky flex min-h-20 flex-col items-center justify-center bg-cream px-1 py-2 text-night-deep ${reveal && id === target ? "ring-4 ring-gold" : ""}`}
           >
             <En className="font-bold">
-              <span style={{ fontSize: 30 }}>{WORDS[id].en}</span>
+              <span className="whitespace-nowrap text-[22px] sm:text-[28px]">{WORDS[id].en}</span>
             </En>
           </motion.button>
         ))}

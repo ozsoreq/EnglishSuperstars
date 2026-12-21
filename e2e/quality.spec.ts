@@ -30,7 +30,7 @@ const SCREENS: Screen[] = [
   {
     name: "sea-chart",
     open: async (p) => {
-      await p.getByRole("button", { name: "ים", exact: true }).click();
+      await p.getByRole("button", { name: "איים", exact: true }).click();
       await expect(p.getByRole("heading", { name: "מפת הים" })).toBeVisible();
     },
   },

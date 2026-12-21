@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync } from "node:fs";
-import { ALL_WORDS } from "./content/words";
+import { ALL_WORDS, DETECTIVE_WORDS } from "./content/words";
 import { L, allLines } from "./lines";
-import { LETTER_IPA, voiceKey } from "./tts";
+import { LETTERS, voiceKey } from "./tts";
 import { VOICE_PACK } from "./voice-pack";
 
-const has = (text: string, kind: "line" | "word" | "sound", voice: "guide" | "child" = "guide") =>
+const has = (text: string, kind: "line" | "word" | "letter", voice: "guide" | "child" = "guide") =>
   VOICE_PACK.has(voiceKey({ text, lang: "en", kind, voice }));
 
 describe("voice pack", () => {
@@ -14,13 +14,14 @@ describe("voice pack", () => {
     expect(voiceKey({ text: "שלום! אני לונה.", lang: "he", kind: "line", voice: "guide" })).toBe("1b5aa07f15a3d589");
   });
 
-  it("has a natural recording for every English line, word and letter sound", () => {
+  it("has a natural recording for every English line, word and letter name", () => {
     const missing = [
       ...allLines()
         .map((l) => l.enSpeak ?? l.en)
         .filter((t): t is string => Boolean(t) && !has(t!, "line")),
       ...ALL_WORDS.filter((w) => !has(w.en, "word") || !has(w.en, "word", "child")).map((w) => w.en),
-      ...Object.keys(LETTER_IPA).filter((l) => !has(l, "sound")),
+      ...DETECTIVE_WORDS.map((w) => w.en).filter((w) => !has(w, "word")),
+      ...LETTERS.filter((l) => !has(l, "letter")),
     ];
     expect(missing).toEqual([]);
   });

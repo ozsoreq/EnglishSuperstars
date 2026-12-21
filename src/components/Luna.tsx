@@ -28,6 +28,7 @@ export function Luna({
 }) {
   const [mood, setMood] = useState<LunaMood>("idle");
   const [caption, setCaption] = useState<{ he?: string; en?: string } | null>(null);
+  const [talking, setTalking] = useState(false);
   const [look, setLook] = useState({ x: 0, y: 0 });
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
@@ -47,6 +48,7 @@ export function Luna({
       on("listen.end", ({ matched }) => set(matched ? "happy" : "thinking", 1600)),
       on("celebrate", () => set("celebrate", 2200)),
       on("luna.mood", ({ mood }) => set(mood, mood === "idle" ? undefined : 2500)),
+      on("luna.talking", ({ talking }) => setTalking(talking)),
       on("luna.say", (c) => {
         clearTimeout(captionTimer.current);
         setCaption(c);
@@ -175,7 +177,19 @@ export function Luna({
           )}
           {/* nose + mouth */}
           <ellipse cx="100" cy="98" rx="7" ry="5" fill={INK} />
-          {mood === "happy" || mood === "celebrate" ? (
+          {talking && !reduce ? (
+            <motion.ellipse
+              cx="100"
+              cy="110"
+              rx="8"
+              ry="7"
+              fill="#E85D75"
+              stroke={INK}
+              strokeWidth="3"
+              animate={{ scaleY: [0.35, 1, 0.5, 0.9, 0.3, 0.75, 0.45, 1, 0.35], scaleX: [1, 0.85, 1.1, 0.9, 1, 1.1, 0.9, 0.85, 1] }}
+              transition={{ duration: 1.3, repeat: Infinity, ease: "easeInOut" }}
+            />
+          ) : mood === "happy" || mood === "celebrate" ? (
             <path d="M88 106q12 16 24 0z" fill="#E85D75" stroke={INK} strokeWidth="3" strokeLinejoin="round" />
           ) : mood === "listening" ? (
             <ellipse cx="100" cy="110" rx="4" ry="5" fill={INK} />

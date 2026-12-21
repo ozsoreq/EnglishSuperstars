@@ -18,6 +18,8 @@ export interface Line {
   en?: string;
   heSpeak?: string;
   enSpeak?: string;
+  /** The English is the question: say it, but don't show the answer in the caption. */
+  quiz?: boolean;
 }
 
 type Named = Pick<ShopItem, "he" | "en">;
@@ -43,6 +45,7 @@ export const L = {
   // Quest
   problem: (c: Chapter): Line => ({ he: c.problem.he, en: c.problem.en }),
   welcomeBack: (c: Chapter): Line => ({ he: `חזרנו ל${c.name.he}! בואו נתאמן כדי שהקסם יישאר חזק.`, en: "Welcome back!" }),
+  warmup: (): Line => ({ he: "קודם חימום קצר, עם מילים שכבר פגשנו!" }),
   gameIntro: (c: Chapter, g: GameType): Line => ({ he: c.gameIntro[g] }),
   wordWentGold: (): Line => ({ he: "מילה הפכה לזהב בספר המילים!" }),
   resolved: (c: Chapter): Line => ({ he: c.resolved.he, en: c.resolved.en }),
@@ -52,37 +55,35 @@ export const L = {
   wellDone: (): Line => ({ he: "כל הכבוד! מה עושים עכשיו?", en: "Well done!" }),
 
   // Games
-  tryAgainWord: (w: Word): Line => ({ he: `${w.he}! נסו שוב` }),
+  /** The Hebrew meaning is a written hint; Luna only says "Try again!". */
+  tryAgainWord: (w: Word): Line => ({ he: `${w.he}! נסו שוב`, heSpeak: "", en: "Try again!" }),
   hereItIs: (w: Word): Line => ({ he: "הנה היא!", en: w.en }),
   /** After the child says a word right: short praise, never the word again. */
-  praise: (n = Math.floor(Math.random() * PRAISE.length)): Line => ({ en: PRAISE[n % PRAISE.length] }),
+  praise: (n = nextPraise()): Line => ({ en: PRAISE[n % PRAISE.length] }),
   tryAgain: (): Line => ({ en: "Try again!" }),
   greatTry: (): Line => ({ he: "איזה ניסיון יפה!", en: "Great try!" }),
   letsLearn: (): Line => ({ he: "בואו נלמד את מילות הקסם!" }),
   wordIntro: (w: Word): Line => ({ he: `${w.he}. באנגלית אומרים:`, en: w.en }),
   restore: (c: Chapter): Line => ({ he: c.restoreLine }),
-  firstSound: (en: string): Line => ({ he: "באיזו אות מתחילה המילה?", en }),
-  buildWord: (en: string): Line => ({ he: "בנו את המילה מהאותיות!", en }),
+  firstSound: (en: string): Line => ({ he: "באיזו אות מתחילה המילה?", en, quiz: true }),
+  buildWord: (en: string): Line => ({ he: "בנו את המילה מהאותיות!", en, quiz: true }),
   trainHint: (): Line => ({ he: "הקשיבו למילה ונסו שוב" }),
   trainShow: (): Line => ({ he: "האות הזוהרת היא הנכונה!" }),
-  detectiveIntro: (): Line => ({ he: "לאיזו זכוכית מגדלת שייכת האות?" }),
-  detectiveHint: (): Line => ({ he: "הסתכלו לאן פונה הבטן של האות, ונסו שוב" }),
-  detectiveShow: (): Line => ({ he: "הבטן מראה לנו את הדרך!" }),
+  detectiveHint: (): Line => ({ he: "הקשיבו לתחילת המילה ונסו שוב" }),
+  detectiveShow: (): Line => ({ he: "האות הזוהרת היא הנכונה!" }),
 
   // Paint the Picture
-  paintIntro: (): Line => ({ he: "הקשיבו לצבע, טבלו את המכחול וצבעו את החלק הנוצץ!" }),
   paintDone: (): Line => ({ he: "איזו יצירה! כל הצבעים במקום.", en: "Beautiful!" }),
 
   // Feed the Dolphin (counting)
-  countAsk: (w: Word): Line => ({ he: "כמה דגים? הקשיבו:", en: w.en }),
+  countAsk: (w: Word): Line => ({ he: "כמה דגים? הקשיבו:", en: w.en, quiz: true }),
   countMore: (): Line => ({ he: "עוד לא! הקשיבו שוב והוסיפו דגים." }),
   countLess: (): Line => ({ he: "יותר מדי! לחצו על דג בדלי כדי להחזיר אותו." }),
   countTogether: (): Line => ({ he: "בואו נספור יחד!" }),
   countYum: (): Line => ({ he: "יאמי! בדיוק נכון.", en: "Yummy!" }),
 
   // Letter Trace
-  traceIntro: (): Line => ({ he: "התחילו מהנקודה הגדולה וציירו לפי הסדר." }),
-  traceNext: (): Line => ({ he: "הנקודה הנוצצת היא הבאה בתור!" }),
+  traceNext: (): Line => ({ he: "הנקודה הירוקה היא הבאה בתור!" }),
 
   // What Do We Say? (greetings scenes)
   greetScene: (wordId: string): Line => ({ he: GREET_SCENES[wordId]?.he ?? "מה אומרים?" }),
@@ -108,7 +109,14 @@ export const L = {
         },
 };
 
-const PRAISE = ["Great job!", "Great!", "Good job!"];
+const PRAISE = ["Great job!", "Great!", "Good job!", "You got it!", "Nice one!", "Super!"];
+let lastPraise = -1;
+/** Any praise except the one just said — hearing the same take twice sounds like a machine. */
+function nextPraise(): number {
+  const n = Math.floor(Math.random() * (PRAISE.length - 1));
+  lastPraise = n >= lastPraise && lastPraise >= 0 ? n + 1 : n;
+  return lastPraise;
+}
 
 /** Little situations for the greetings game, keyed by the word that fits. */
 export const GREET_SCENES: Record<string, { he: string; friend: string; prop?: string; action: "arrive" | "leave" | "give" | "offer" | "ask" }> = {
@@ -135,6 +143,7 @@ export function allLines(): Line[] {
     ...ISLANDS.map((i) => L.fogIsland(i)),
     ...chapters.flatMap((c) => [L.problem(c), L.welcomeBack(c), L.resolved(c), L.shinesMore(c), L.restore(c)]),
     ...chapters.flatMap((c) => games.filter((g) => c.gameIntro[g]).map((g) => L.gameIntro(c, g))),
+    L.warmup(),
     L.wordWentGold(),
     ...ISLANDS.map((i) => L.islandDone(i)),
     L.missionDone(),
@@ -145,19 +154,16 @@ export function allLines(): Line[] {
     L.greatTry(),
     L.letsLearn(),
     ...[...ALL_WORDS.map((w) => w.en), ...trainWords].flatMap((en) => [L.firstSound(en), L.buildWord(en)]),
-    L.paintIntro(),
     L.paintDone(),
     ...ALL_WORDS.filter((w) => w.theme === "numbers").map((w) => L.countAsk(w)),
     L.countMore(),
     L.countLess(),
     L.countTogether(),
     L.countYum(),
-    L.traceIntro(),
     L.traceNext(),
     ...Object.keys(GREET_SCENES).map((id) => L.greetScene(id)),
     L.trainHint(),
     L.trainShow(),
-    L.detectiveIntro(),
     L.detectiveHint(),
     L.detectiveShow(),
     ...items.flatMap((it) => [L.bought(it), L.needMoreStars(it), L.savingFor(it)]),

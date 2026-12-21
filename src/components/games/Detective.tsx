@@ -1,127 +1,121 @@
 "use client";
-/** b/d Detective (look-alike letters): sort floating letters into the right magnifying glass. */
+/**
+ * b/d Detective (look-alike letters): hear a word, then pick the letter it
+ * starts with. The two letters look like mirror images, so the child has to
+ * listen — matching shapes isn't enough.
+ */
 import { AnimatePresence, m as motion, useReducedMotion } from "framer-motion";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { sayLetter } from "@/lib/audio";
-import { WORDS } from "@/lib/content/words";
+import { sayWord } from "@/lib/audio";
+import { DETECTIVE_WORDS } from "@/lib/content/words";
 import { useDebug } from "@/lib/debug";
 import { L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
 import { En } from "../En";
 import { Picture } from "../Picture";
-import { Pips, cheer, nudge, shuffle, useTracker, wait, type GameProps, useRounds } from "./shared";
-import { Emoji } from "@/components/Emoji";
+import { Pips, SpeakerButton, cheer, nudge, shuffle, usePrompt, useRounds, useTracker, wait, type GameProps } from "./shared";
 
-const GLASSES = [
-  { letter: "b", wordId: "ball" },
-  { letter: "d", wordId: "dog" },
-] as const;
+const LETTERS = ["b", "d"] as const;
+/** The word whose review schedule each letter feeds. */
+const ANCHOR = { b: "ball", d: "dog" } as const;
 
 export function Detective({ onDone }: GameProps) {
-  const rounds = useMemo(() => shuffle(["b", "d", "b", "d", "b", "d", "b", "d"]).slice(0, 6), []);
-  const [flyTo, setFlyTo] = useState<number | null>(null);
-  const [wrong, setWrong] = useState<number | null>(null);
-  const [showTummy, setShowTummy] = useState(false);
+  const rounds = useMemo(() => {
+    const pick = (l: "b" | "d") => shuffle(DETECTIVE_WORDS.filter((w) => w.letter === l)).slice(0, 3);
+    return shuffle([...pick("b"), ...pick("d")]);
+  }, []);
+  const [found, setFound] = useState(false);
+  const [wrong, setWrong] = useState<string | null>(null);
+  const [reveal, setReveal] = useState(false);
   const busy = useRef(false);
   const tracker = useTracker();
   const qa = useDebug();
-  const { round, advance } = useRounds(rounds.length, () => onDone(tracker.result()));
   const reduce = useReducedMotion();
-  const letter = rounds[round];
+  const { round, advance } = useRounds(rounds.length, () => onDone(tracker.result()));
+  const roundRef = useRef(round);
+  roundRef.current = round;
+  const target = rounds[round];
 
   useEffect(() => {
-    setFlyTo(null);
-    setShowTummy(false);
+    setFound(false);
+    setReveal(false);
     busy.current = false;
-    if (round === 0) void lunaSay(L.detectiveIntro());
   }, [round]);
+  const hear = () => void (target && sayWord(target.en));
+  usePrompt(round, rounds.length, hear);
 
-  const choose = async (gi: number, el: HTMLElement) => {
-    if (busy.current || !letter) return;
-    const g = GLASSES[gi];
-    const key = `${round}`;
-    const wordId = GLASSES.find((x) => x.letter === letter)!.wordId;
-    if (g.letter === letter) {
+  const choose = async (letter: "b" | "d", el: HTMLElement) => {
+    const mine = round;
+    if (busy.current || !target || roundRef.current !== mine) return;
+    const wordId = ANCHOR[target.letter];
+    if (letter === target.letter) {
       busy.current = true;
-      setFlyTo(gi);
+      setFound(true);
       cheer(el, wordId);
-      void sayLetter(letter);
-      tracker.finish(key, { wordId, shown: showTummy });
-      await wait(900);
-      advance(round);
+      tracker.finish(`${round}`, { wordId, shown: reveal });
+      await sayWord(target.en);
+      await wait(700);
+      advance(mine);
       return;
     }
-    setWrong(gi);
+    setWrong(letter);
     setTimeout(() => setWrong(null), 450);
-    const misses = tracker.miss(key);
-    setShowTummy(true);
-    nudge(wordId, misses, misses === 1 ? L.detectiveHint() : L.detectiveShow());
+    const misses = tracker.miss(`${round}`);
+    nudge(wordId, misses);
+    if (misses >= 2) setReveal(true);
+    if ((await lunaSay(misses === 1 ? L.detectiveHint() : L.detectiveShow())) && roundRef.current === mine) hear();
   };
 
-  if (!letter) return null;
-  const tummyRight = letter === "b";
+  if (!target) return null;
 
   return (
-    <div className="flex h-full flex-col items-center gap-4">
+    <div className="flex h-full flex-col items-center gap-5">
       <Pips done={round} total={rounds.length} />
-      <div className="relative grid h-44 w-full max-w-md place-items-center">
-        <AnimatePresence mode="popLayout">
-          <motion.button
-            key={round}
-            type="button"
-            onClick={() => void sayLetter(letter)}
-            className="relative grid h-36 w-36 place-items-center rounded-full bg-white/10"
-            initial={{ y: -80, opacity: 0, rotate: -20 }}
-            animate={
-              flyTo === null
-                ? { y: reduce ? 0 : [0, -10, 0], opacity: 1, rotate: reduce ? 0 : [-4, 4, -4] }
-                : { y: 160, x: (flyTo === 0 ? -1 : 1) * 110, scale: 0.3, opacity: 0 }
-            }
-            transition={flyTo === null ? { duration: 3, repeat: Infinity, ease: "easeInOut" } : { duration: 0.6 }}
-            aria-label="השמיעו את הצליל"
-          >
-            <En className="font-bold text-cream">
-              <span style={{ fontSize: 110, lineHeight: 1 }}>{letter}</span>
-            </En>
-            {showTummy && (
-              <motion.span
-                className="absolute text-3xl"
-                style={{ top: "52%", [tummyRight ? "right" : "left"]: 6 }}
-                initial={{ scale: 0 }}
-                animate={{ scale: [1, 1.3, 1] }}
-                transition={{ duration: 0.8, repeat: Infinity }}
-              >
-                <Emoji e={tummyRight ? "👉" : "👈"} />
-              </motion.span>
-            )}
-          </motion.button>
-        </AnimatePresence>
-      </div>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={round}
+          className="chunky flex h-44 w-72 max-w-full flex-col items-center justify-center gap-2 bg-cream text-night-deep"
+          initial={reduce ? false : { scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ opacity: 0 }}
+        >
+          <Picture pic={target.pic} size={92} />
+          {/* The written word, with its first letter missing until it's found. */}
+          <En className="text-4xl font-bold">
+            <span className={found ? "text-[#5b4bc4]" : "text-night-deep/35"}>{found ? target.letter : "_"}</span>
+            {target.en.slice(1)}
+          </En>
+        </motion.div>
+      </AnimatePresence>
+      <SpeakerButton onClick={hear} />
       <div className="flex gap-6" dir="ltr">
-        {GLASSES.map((g, i) => (
-          <motion.button
-            key={g.letter}
-            type="button"
-            onClick={(e) => choose(i, e.currentTarget)}
-            whileTap={{ scale: 0.9 }}
-            animate={{ x: wrong === i ? [0, -10, 10, -6, 6, 0] : 0 }}
-            className="relative flex flex-col items-center"
-            aria-label={`זכוכית מגדלת של ${WORDS[g.wordId].he}`}
-            data-qa={qa ? (g.letter === letter ? "answer" : "wrong") : undefined}
-          >
-            <span className="chunky grid h-32 w-32 place-items-center rounded-full bg-cream/90" style={{ borderRadius: 999, borderWidth: 8, borderColor: "#B9A7F5" }}>
-              <span className="flex flex-col items-center">
+        {LETTERS.map((l) => {
+          const right = l === target.letter;
+          return (
+            <motion.button
+              key={l}
+              type="button"
+              onClick={(e) => choose(l, e.currentTarget)}
+              whileTap={{ scale: 0.9 }}
+              animate={{ x: wrong === l ? [0, -10, 10, -6, 6, 0] : 0, scale: reveal && right && !reduce ? [1, 1.08, 1] : 1 }}
+              transition={reveal && right ? { duration: 0.8, repeat: Infinity } : { duration: 0.4 }}
+              className="relative flex flex-col items-center"
+              aria-label={`האות ${l}`}
+              data-qa={qa ? (right ? "answer" : "wrong") : undefined}
+            >
+              <span
+                className="grid h-32 w-32 place-items-center rounded-full border-8 border-lavender bg-cream"
+                style={{ boxShadow: reveal && right ? "0 0 32px 8px #FFC53D" : undefined }}
+              >
                 <En className="font-bold text-night-deep">
-                  <span style={{ fontSize: 48, lineHeight: 1 }}>{g.letter}</span>
+                  <span style={{ fontSize: 72, lineHeight: 1 }}>{l}</span>
                 </En>
-                <Picture pic={WORDS[g.wordId].pic} size={40} />
               </span>
-            </span>
-            <span className="-mt-2 h-12 w-4 rotate-[-25deg] rounded-full bg-[#8b6b4a]" />
-          </motion.button>
-        ))}
+              <span className="-mt-1 h-10 w-4 rounded-full bg-[#8b6b4a]" />
+            </motion.button>
+          );
+        })}
       </div>
-      <p className="text-base text-cream/80">לחצו על האות כדי לשמוע אותה, ואז על הזכוכית המגדלת</p>
     </div>
   );
 }

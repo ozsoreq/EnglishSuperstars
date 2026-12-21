@@ -21,7 +21,7 @@ const THEMES: { id: Theme; he: string }[] = [
   { id: "greetings", he: "ברכות" },
   { id: "colors", he: "צבעים" },
   { id: "numbers", he: "מספרים" },
-  { id: "letters", he: "צלילי אותיות" },
+  { id: "letters", he: "אותיות" },
 ];
 
 const RING: Record<string, string> = {
@@ -83,19 +83,26 @@ export function Journal({ profile, onBack }: { profile: Profile; onBack: () => v
         </div>
       </section>
 
-      {THEMES.map((t) => (
+      {met.length === 0 && (
+        <p className="chunky bg-white/5 p-5 text-center text-lg">כאן ייאספו המילים שתלמדו. צאו למשימה הראשונה!</p>
+      )}
+
+      {THEMES.map((t) => {
+        const all = ALL_WORDS.filter((w) => w.theme === t.id);
+        const seen = all.filter((w) => mastery(profile.memory[w.id]) !== "unseen");
+        if (!seen.length) return null;
+        const left = all.length - seen.length;
+        return (
         <section key={t.id}>
-          <h2 className="mb-2 text-lg font-bold">{t.he}</h2>
+          <h2 className="mb-2 flex items-baseline justify-between text-lg font-bold">
+            {t.he}
+            <bdi dir="ltr" className="text-base font-medium text-cream/70">
+              {seen.length} / {all.length}
+            </bdi>
+          </h2>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
-            {ALL_WORDS.filter((w) => w.theme === t.id).map((w) => {
+            {seen.map((w) => {
               const m = mastery(profile.memory[w.id]);
-              if (m === "unseen") {
-                return (
-                  <div key={w.id} className="chunky grid h-28 place-items-center bg-white/5 text-3xl opacity-40" role="img" aria-label="מילה שעוד לא פגשתם">
-                    <Emoji e="❔" />
-                  </div>
-                );
-              }
               return (
                 <motion.button
                   key={w.id}
@@ -113,22 +120,28 @@ export function Journal({ profile, onBack }: { profile: Profile; onBack: () => v
                 </motion.button>
               );
             })}
+            {left > 0 && (
+              <div className="grid h-28 place-items-center rounded-[24px] border-[3px] border-dashed border-white/20 text-center text-base text-cream/70">
+                {left === 1 ? "עוד מילה אחת" : `עוד ${left} מילים`}
+              </div>
+            )}
           </div>
         </section>
-      ))}
+        );
+      })}
 
-      <section>
-        <h2 className="mb-2 text-lg font-bold">
-          <Emoji e="🏆" /> מדף הגביעים
-        </h2>
-        <div className="chunky flex gap-3 bg-[#8b6b4a]/60 p-3">
-          {ISLANDS.map((i) => (
-            <span key={i.id} className="text-4xl" title={i.name.he} style={{ opacity: profile.islandsDone.includes(i.id) ? 1 : 0.2 }}>
-              <Emoji e={profile.islandsDone.includes(i.id) ? "🏆" : "🏅"} />
-            </span>
-          ))}
-        </div>
-      </section>
+      {profile.islandsDone.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-lg font-bold">מדף הגביעים</h2>
+          <div className="chunky flex gap-3 bg-[#8b6b4a]/60 p-3">
+            {ISLANDS.filter((i) => profile.islandsDone.includes(i.id)).map((i) => (
+              <span key={i.id} className="flex items-center gap-2 text-4xl">
+                <Emoji e="🏆" /> <span className="text-base font-bold">{i.name.he}</span>
+              </span>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

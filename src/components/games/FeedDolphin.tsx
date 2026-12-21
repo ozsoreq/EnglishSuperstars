@@ -14,7 +14,7 @@ import { L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
 import { Emoji } from "../Emoji";
 import { Btn } from "../Btn";
-import { Pips, SpeakerButton, cheer, hearWord, nudge, shuffle, useRounds, useTracker, wait, type GameProps } from "./shared";
+import { Pips, SpeakerButton, cheer, hearWord, nudge, shuffle, usePrompt, useRounds, useTracker, wait, type GameProps } from "./shared";
 
 const valueOf = (id: string) => Number(WORDS[id]?.pic.replace("num:", "")) || 0;
 const wordFor = (n: number) => ALL_WORDS.find((w) => w.pic === `num:${n}`);
@@ -42,8 +42,8 @@ export function FeedDolphin({ activity, chapter, onDone }: GameProps) {
     setFed(0);
     setHappy(false);
     busy.current = false;
-    void lunaSay(L.countAsk(WORDS[target]));
   }, [target]);
+  usePrompt(round, rounds.length, () => void (target && lunaSay(L.countAsk(WORDS[target]))));
 
   const feed = (delta: 1 | -1) => {
     if (busy.current) return;
@@ -93,10 +93,7 @@ export function FeedDolphin({ activity, chapter, onDone }: GameProps) {
   return (
     <div className="flex h-full flex-col items-center gap-3" data-qa-count={qa ? n : undefined}>
       <Pips done={round} total={rounds.length} />
-      <div className="flex items-center gap-3">
-        <SpeakerButton onClick={() => void hearWord(target)} />
-        <span className="text-lg text-cream/90">כמה דגים לתת?</span>
-      </div>
+      <SpeakerButton onClick={() => void hearWord(target)} />
 
       {/* The friend and the bucket */}
       <div className="flex items-end gap-4" dir="ltr">

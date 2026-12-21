@@ -241,8 +241,10 @@ export async function enterStage(page: Page, nameHe: string) {
   const heading = page.getByRole("heading", { level: 1, name: new RegExp(nameHe) });
   await expect(stop).toBeVisible();
   for (let i = 0; i < 8; i++) {
+    await dismissOverlays(page);
     await stop.click({ force: true, timeout: 1500 }).catch(() => {});
-    if (await heading.isVisible({ timeout: 2500 }).catch(() => false)) return;
+    // isVisible() doesn't wait; waitFor does (the explorer walks for ~1 s).
+    if (await heading.waitFor({ state: "visible", timeout: 2500 }).then(() => true, () => false)) return;
   }
   await expect(heading).toBeVisible();
 }

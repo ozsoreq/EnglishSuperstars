@@ -15,7 +15,7 @@ import { L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
 import { En } from "../En";
 import { Picture } from "../Picture";
-import { Pips, cheer, shuffle, useRounds, useTracker, wait, type GameProps } from "./shared";
+import { Pips, cheer, shuffle, usePrompt, useRounds, useTracker, wait, type GameProps } from "./shared";
 
 type Pt = [number, number];
 /** Lowercase letters as strokes (each a list of points, in writing order), in a 100×110 box. */
@@ -72,9 +72,8 @@ export function LetterTrace({ activity, chapter, onDone }: GameProps) {
     if (!letter) return;
     setReached(0);
     finished.current = false;
-    if (round === 0) void lunaSay(L.traceIntro()).then(() => sayLetter(letter));
-    else void sayLetter(letter);
-  }, [letter, round]);
+  }, [letter]);
+  usePrompt(round, letters.length, () => void (letter && sayLetter(letter)));
 
   const complete = async () => {
     if (finished.current || !letter) return;
@@ -177,7 +176,6 @@ export function LetterTrace({ activity, chapter, onDone }: GameProps) {
           );
         })}
       </svg>
-      <p className="text-base text-cream/80">התחילו מהנקודה הירוקה והמשיכו לפי הסדר</p>
     </div>
   );
 }

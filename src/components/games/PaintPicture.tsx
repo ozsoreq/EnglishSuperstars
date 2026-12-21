@@ -10,7 +10,7 @@ import { WORDS } from "@/lib/content/words";
 import { useDebug } from "@/lib/debug";
 import { L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
-import { Pips, SpeakerButton, cheer, distractors, hearWord, nudge, shuffle, useRounds, useTracker, wait, type GameProps } from "./shared";
+import { Pips, SpeakerButton, cheer, distractors, hearWord, nudge, shuffle, usePrompt, useRounds, useTracker, wait, type GameProps } from "./shared";
 
 const hex = (id: string) => WORDS[id]?.pic.replace("color:", "") ?? "#ccc";
 
@@ -53,12 +53,8 @@ export function PaintPicture({ activity, chapter, onDone }: GameProps) {
     if (!target) return;
     setReveal(false);
     busy.current = false;
-    if (round === 0) void lunaSay(L.paintIntro()).then(() => hearWord(target));
-    else {
-      const t = setTimeout(() => void hearWord(target), 400);
-      return () => clearTimeout(t);
-    }
-  }, [target, round]);
+  }, [target]);
+  usePrompt(round, rounds.length, () => void (target && hearWord(target)));
 
   const dip = async (id: string, el: HTMLElement) => {
     const mine = round;
@@ -77,10 +73,9 @@ export function PaintPicture({ activity, chapter, onDone }: GameProps) {
     setWiggle(id);
     setTimeout(() => setWiggle(null), 500);
     const misses = tracker.miss(target);
-    nudge(target, misses, misses === 1 ? L.tryAgainWord(WORDS[target]) : undefined);
+    nudge(target, misses);
     if (misses >= 2) setReveal(true);
-    await wait(900);
-    if (roundRef.current === mine) void hearWord(target);
+    if ((await lunaSay(L.tryAgainWord(WORDS[target]))) && roundRef.current === mine) void hearWord(target);
   };
 
   if (!target) return null;
@@ -113,10 +108,7 @@ export function PaintPicture({ activity, chapter, onDone }: GameProps) {
         })}
         {!butterfly && <path d="M10 122 H190" stroke="#7FE3C4" strokeWidth="4" strokeLinecap="round" opacity="0.5" />}
       </svg>
-      <div className="flex items-center gap-3">
-        <SpeakerButton onClick={() => void hearWord(target)} />
-        <span className="text-lg text-cream/90">באיזה צבע לצבוע?</span>
-      </div>
+      <SpeakerButton onClick={() => void hearWord(target)} />
       <div className="flex gap-4" dir="ltr">
         {pots.map((id) => (
           <motion.button
@@ -131,9 +123,9 @@ export function PaintPicture({ activity, chapter, onDone }: GameProps) {
             className="relative grid h-24 w-20 place-items-end pb-2"
           >
             <svg viewBox="0 0 60 70" className="absolute inset-0 h-full w-full" aria-hidden>
-              <path d="M8 22 h44 l-5 40 a6 6 0 0 1 -6 5 H19 a6 6 0 0 1 -6 -5 Z" fill="#e8e1ff" stroke="#1D1F45" strokeWidth="3" />
-              <ellipse cx="30" cy="22" rx="22" ry="7" fill={hex(id)} stroke="#1D1F45" strokeWidth="3" />
-              <path d="M44 24 q4 10 -2 16" stroke={hex(id)} strokeWidth="5" fill="none" strokeLinecap="round" />
+              <path d="M8 22 h44 l-5 40 a6 6 0 0 1 -6 5 H19 a6 6 0 0 1 -6 -5 Z" fill={hex(id)} stroke="#fff" strokeOpacity="0.85" strokeWidth="3" />
+              <ellipse cx="30" cy="22" rx="22" ry="7" fill={hex(id)} stroke="#fff" strokeWidth="3" />
+              <path d="M16 32 l3 24" stroke="#fff" strokeOpacity="0.45" strokeWidth="4" fill="none" strokeLinecap="round" />
             </svg>
             {reveal && id === target && <span className="absolute -inset-1 rounded-3xl ring-4 ring-gold" />}
           </motion.button>

@@ -16,6 +16,7 @@ import { lunaSay } from "@/lib/luna";
 import { chapterUnlocked, type Profile } from "@/lib/store";
 import { Avatar } from "../Avatar";
 import { Btn } from "../Btn";
+import { Caption } from "../Caption";
 import { Luna } from "../Luna";
 import { Hud } from "./Hud";
 import { Emoji } from "@/components/Emoji";
@@ -69,6 +70,8 @@ export function IslandMap({
   const [walkTo, setWalkTo] = useState<number | null>(null);
   const [pos, setPos] = useState(locIndex);
   const scroller = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
+  const greeting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const pet = profile.activePet ? item(profile.activePet) : undefined;
 
   const fullPath = useMemo(() => smoothPath(STOPS), []);
@@ -81,21 +84,24 @@ export function IslandMap({
     const el = scroller.current;
     if (!el) return;
     const y = (STOPS[pos].y / 720) * el.scrollHeight - el.clientHeight / 2;
-    el.scrollTo({ top: Math.max(0, y), behavior: reduce ? "auto" : "smooth" });
+    // Open already in place: a map that slides on load makes early taps miss.
+    el.scrollTo({ top: Math.max(0, y), behavior: reduce || !placed.current ? "instant" : "smooth" });
+    placed.current = true;
   }, [pos, reduce]);
 
   useEffect(() => {
     if (!greet) return;
-    const t = setTimeout(() => {
+    greeting.current = setTimeout(() => {
       const target = chapters[nextIndex === -1 ? locIndex : nextIndex];
       if (nextIndex === -1) void lunaSay(L.greetAllDone(profile.name));
       else void lunaSay(L.greetQuest(profile.name, target));
     }, 700);
-    return () => clearTimeout(t);
+    return () => clearTimeout(greeting.current);
   }, [greet, chapters, nextIndex, locIndex, profile.name]);
 
   const tapStop = async (i: number) => {
     if (walkTo !== null) return;
+    clearTimeout(greeting.current);
     const ch = chapters[i];
     if (!unlocked(i)) {
       sfx("soft");
@@ -111,6 +117,8 @@ export function IslandMap({
   };
 
   const p = STOPS[pos];
+  const goal = nextIndex === -1 ? null : chapters[nextIndex];
+  const goalIndex = nextIndex === -1 ? locIndex : nextIndex;
 
   return (
     <div className="flex h-dvh flex-col">
@@ -211,41 +219,23 @@ export function IslandMap({
                   whileTap={{ scale: 0.9 }}
                   className="relative grid h-20 w-20 place-items-center rounded-full border-[3px] border-night-deep text-4xl"
                   style={{
-                    background: restored ? "#FFF4D6" : open ? "#ffffffcc" : "#ffffff55",
-                    boxShadow: restored ? "0 0 22px 6px #FFC53D99" : "0 5px 0 #1d1f4588",
-                    filter: restored ? "none" : open ? "grayscale(0.85)" : "grayscale(1) blur(0.5px)",
+                    // Three clear states: done (cream + treasure), next (gold), still in the clouds.
+                    background: isNext ? "#FFC53D" : open ? "#FFF4D6" : "#dfeef0",
+                    boxShadow: isNext ? "0 0 0 6px #ffffffaa, 0 0 26px 10px #FFC53Dcc" : "0 5px 0 #1d1f4588",
+                    opacity: open ? 1 : 0.85,
                   }}
                   animate={isNext && !reduce ? { scale: [1, 1.1, 1] } : {}}
                   transition={{ duration: 1.6, repeat: Infinity }}
                   aria-label={`${c.name.he}${restored ? " — הוצל" : open ? "" : " — נעול"}`}
                 >
-                  <Emoji e={c.landmark} size="1em" />
+                  <Emoji e={open ? c.landmark : "☁️"} size={open ? "1em" : "1.2em"} />
                   {restored && <span className="absolute -top-2 -end-2 text-xl">
                       <Emoji e={c.treasure.emoji} anim="wiggle" />
                     </span>}
                 </motion.button>
-                <div className="pointer-events-none mt-1 whitespace-nowrap rounded-full bg-night-deep/70 px-2 text-center text-xs font-bold">
+                <div className={`pointer-events-none whitespace-nowrap rounded-full px-2 text-center text-xs font-bold ${isNext ? "mt-3 bg-gold text-night-deep" : "mt-1 bg-night-deep/80"}`}>
                   {c.name.he}
                 </div>
-                {isNext && (
-                  <motion.div
-                    className="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 text-2xl"
-                    animate={reduce ? {} : { y: [0, -8, 0] }}
-                    transition={{ duration: 1.2, repeat: Infinity }}
-                  >
-                    <Emoji e="❗" />
-                  </motion.div>
-                )}
-                {/* fog */}
-                {!open && (
-                  <motion.div
-                    className="pointer-events-none absolute -inset-8 grid place-items-center text-6xl opacity-90"
-                    animate={reduce ? {} : { x: [-4, 4, -4] }}
-                    transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
-                  >
-                    <Emoji e="☁️" />
-                  </motion.div>
-                )}
               </div>
             );
           })}
@@ -275,19 +265,24 @@ export function IslandMap({
         </div>
       </div>
 
-      <footer className="relative flex items-end justify-between gap-2 px-3 pb-[max(env(safe-area-inset-bottom),10px)] pt-2">
-        <div className="pointer-events-none -mb-2">
-          <Luna size={100} bubbleSide="above-start" />
+      <footer className="mx-auto w-full max-w-[560px] px-3 pb-[max(env(safe-area-inset-bottom),12px)] pt-2">
+        {/* Luna says what's next; the gold button does it. She never covers the map. */}
+        <div className="flex items-center gap-2">
+          <Luna size={76} bubble={false} className="shrink-0" />
+          <Caption className="min-w-0 flex-1" icon={false} rest={goal ? goal.quest : "כל האי זוהר! בחרו מקום לביקור"} />
         </div>
-        <nav className="flex gap-2">
+        <Btn tone="gold" className="mt-2 w-full text-xl" onClick={() => void tapStop(goalIndex)}>
+          {goal ? `יוצאים אל ${goal.name.he}` : `מבקרים שוב ב${chapters[locIndex].name.he}`}
+        </Btn>
+        <nav className="mt-3 grid grid-cols-3 gap-2">
           {(
             [
-              ["camp", "coral", "⛺", "מחנה"],
-              ["journal", "lavender", "📖", "יומן"],
-              ["world", "mint", "🗺️", "ים"],
+              ["camp", "⛺", "מחנה"],
+              ["journal", "📖", "יומן"],
+              ["world", "🗺️", "איים"],
             ] as const
-          ).map(([to, tone, icon, label]) => (
-            <Btn key={to} tone={tone} onClick={() => onNav(to)} className="flex flex-col items-center px-3 py-1 text-sm leading-tight">
+          ).map(([to, icon, label]) => (
+            <Btn key={to} tone="ghost" onClick={() => onNav(to)} className="flex items-center justify-center gap-2 px-2 text-base">
               <span className="text-2xl">{icon}</span>
               {label}
             </Btn>

@@ -14,7 +14,7 @@ import { L } from "@/lib/lines";
 import { lunaSay } from "@/lib/luna";
 import { En } from "../En";
 import { Picture } from "../Picture";
-import { Pips, cheer, nudge, shuffle, useTracker, wait, type GameProps, useRounds } from "./shared";
+import { Pips, cheer, nudge, shuffle, usePrompt, useTracker, wait, type GameProps, useRounds } from "./shared";
 import { Emoji } from "@/components/Emoji";
 
 type Round =
@@ -69,9 +69,9 @@ export function SoundTrain({ activity, chapter, onDone }: GameProps) {
     setDeparting(false);
     setHint(false);
     busy.current = false;
-    void promptRound(r);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [round]);
+  usePrompt(round, rounds.length, () => void (r && promptRound(r)));
 
   if (!r) return null;
 
@@ -79,15 +79,17 @@ export function SoundTrain({ activity, chapter, onDone }: GameProps) {
     // Carriages from a finished round can still be tapped while they animate out.
     if (roundRef.current !== round || busy.current || placed.includes(optIndex)) return;
     const letter = r.options[optIndex];
-    void sayLetter(letter);
+    const said = sayLetter(letter);
     const need = r.answer[placed.length];
     if (letter !== need) {
       setShake(optIndex);
       setTimeout(() => setShake(null), 450);
       const misses = tracker.miss(r.key);
       // First miss: a hint. Second miss: the right carriage glows to show the way.
-      nudge(r.kind === "first" ? r.wordId : undefined, misses, misses === 1 ? L.trainHint() : L.trainShow());
+      nudge(r.kind === "first" ? r.wordId : undefined, misses);
       if (misses >= 2) setHint(true);
+      // Let the letter's name finish before the hint.
+      if ((await said) && roundRef.current === round) void lunaSay(misses === 1 ? L.trainHint() : L.trainShow());
       return;
     }
     const next = [...placed, optIndex];
@@ -98,10 +100,8 @@ export function SoundTrain({ activity, chapter, onDone }: GameProps) {
     busy.current = true;
     cheer(el, r.kind === "first" ? r.wordId : undefined);
     tracker.finish(r.key, { wordId: r.kind === "first" ? r.wordId : undefined, shown: hint });
-    await wait(300);
-    if (r.kind === "build") {
-      for (const l of r.answer) await sayLetter(l);
-    }
+    await said;
+    await wait(250);
     setDeparting(true);
     sfx("chug");
     await sayWord(r.en);
@@ -129,8 +129,6 @@ export function SoundTrain({ activity, chapter, onDone }: GameProps) {
           <Emoji e="🔊" />
         </span>
       </motion.button>
-
-      <p className="text-xl font-bold text-cream">{r.kind === "first" ? "באיזו אות מתחילה המילה?" : "בנו את המילה"}</p>
 
       {/* The train, left-to-right like English reading. The next empty carriage glows. */}
       <div className="overflow-hidden px-2" dir="ltr">

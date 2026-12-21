@@ -13,6 +13,8 @@ export interface GameEvents {
   "streak.up": { count: number };
   "level.up": { level: number };
   "luna.say": { he?: string; en?: string };
+  /** Luna (or the model voice) started or stopped talking. */
+  "luna.talking": { talking: boolean };
   "luna.mood": { mood: LunaMood };
   "listen.start": Record<string, never>;
   "listen.end": { matched: boolean };

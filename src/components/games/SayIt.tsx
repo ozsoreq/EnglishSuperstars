@@ -12,7 +12,7 @@ import { logSpeech } from "@/lib/store";
 import { MicButton, type MicOutcome } from "../MicButton";
 import { Picture } from "../Picture";
 import { ReadingWord } from "../ReadingWord";
-import { Pips, SpeakerButton, cheer, hearWord, shuffle, useTracker, wait, type GameProps, useRounds } from "./shared";
+import { Pips, SpeakerButton, cheer, hearWord, shuffle, usePrompt, useTracker, wait, type GameProps, useRounds } from "./shared";
 
 export function SayIt({ activity, onDone }: GameProps) {
   const rounds = useMemo(() => shuffle(activity.words).slice(0, 4), [activity.words]);
@@ -29,12 +29,13 @@ export function SayIt({ activity, onDone }: GameProps) {
     setTries(0);
     setBusy(false);
     handling.current = false;
-    const t = setTimeout(() => {
-      setPlay((p) => p + 1);
-      void hearWord(id, "child");
-    }, 400);
-    return () => clearTimeout(t);
   }, [id]);
+
+  const hear = () => {
+    setPlay((p) => p + 1);
+    if (id) void hearWord(id, "child");
+  };
+  usePrompt(round, rounds.length, hear);
 
   const advance = async () => {
     await wait(700);
@@ -87,15 +88,10 @@ export function SayIt({ activity, onDone }: GameProps) {
         <span className="text-base text-cream/70">{w.he}</span>
       </motion.div>
       <div className="flex items-center gap-4">
-        <SpeakerButton
-          onClick={() => {
-            setPlay((p) => p + 1);
-            void hearWord(id, "child");
-          }}
-        />
+        <SpeakerButton onClick={hear} />
         <MicButton target={w.en} onResult={onResult} disabled={busy} />
       </div>
-      <p className="text-lg text-cream/90">{tries === 0 ? "לחצו על המיקרופון ואמרו את המילה ללונה" : `ניסיון ${tries + 1} מתוך 3`}</p>
+      <p className="text-lg text-cream/90">{tries > 0 && `ניסיון ${tries + 1} מתוך 3`}</p>
     </div>
   );
 }

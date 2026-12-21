@@ -4,8 +4,7 @@ Records the voice pack: every clip in scripts/voice/lines.json becomes
 public/voice/<id>.mp3, and src/lib/voice-pack.ts lists what exists.
 
   English  Kokoro-82M (Apache-2.0), offline. Luna = af_heart (warm adult
-           female); the child model voice = af_bella. Letter sounds are fed
-           as IPA phonemes, so /bə/ is a sound, not the letter name "bee".
+           female); the child model voice = af_bella.
   Hebrew   Google Cloud Text-to-Speech, when GOOGLE_TTS_API_KEY is set
            (prefers Chirp 3 HD, then Neural2, then WaveNet female voices).
            Without a key Hebrew is skipped and the app keeps its fallback.
@@ -34,7 +33,9 @@ PACK_TS = ROOT / "src" / "lib" / "voice-pack.ts"
 LINES = ROOT / "scripts" / "voice" / "lines.json"
 
 EN_VOICES = {"guide": "af_heart", "child": "af_bella"}
-EN_SPEED = {"line": 0.92, "word": 0.82, "sound": 0.8, "letter": 0.85}
+# Natural speech for lines; words only a little slower. Stretching a single
+# word further flattens its melody, which is what sounds robotic.
+EN_SPEED = {"line": 1.0, "word": 0.9, "letter": 0.9}
 SR = 24_000
 
 
@@ -48,14 +49,17 @@ def voice_key(lang: str, kind: str, voice: str, text: str) -> str:
 
 
 def tidy(audio: np.ndarray) -> np.ndarray:
-    """Trim silence, add a short natural pad, normalise to -1 dBFS."""
+    """Trim silence, add a short natural pad, even out loudness."""
     a = np.asarray(audio, dtype=np.float32).reshape(-1)
     loud = np.flatnonzero(np.abs(a) > 0.01)
     if loud.size:
         a = a[max(0, loud[0] - int(0.03 * SR)) : loud[-1] + int(0.08 * SR)]
-    peak = float(np.max(np.abs(a))) if a.size else 0.0
-    if peak > 0:
-        a = a * (0.89 / peak)
+    # Same loudness for every clip (not same peak), so Luna doesn't jump
+    # between quiet and loud from one line to the next.
+    voiced = a[np.abs(a) > 0.02]
+    if voiced.size:
+        gain = 0.16 / float(np.sqrt(np.mean(voiced**2)))
+        a = a * min(gain, 0.95 / float(np.max(np.abs(a))))
     pad = np.zeros(int(0.05 * SR), dtype=np.float32)
     return np.concatenate([pad, a, pad])
 
@@ -63,7 +67,7 @@ def tidy(audio: np.ndarray) -> np.ndarray:
 def plausible(audio: np.ndarray, clip: dict) -> bool:
     """Catch Kokoro's occasional empty or truncated outputs."""
     secs = len(audio) / SR
-    if clip["kind"] in ("sound", "letter"):
+    if clip["kind"] == "letter":
         return secs >= 0.2
     letters = sum(ch.isalpha() for ch in clip["text"])
     return secs >= max(0.3, 0.045 * letters) and float(np.sqrt(np.mean(audio**2))) > 0.01
@@ -126,11 +130,8 @@ class KokoroEnglish:
     def synth(self, clip: dict) -> np.ndarray:
         voice = EN_VOICES[clip["voice"]]
         speed = EN_SPEED[clip["kind"]]
-        if clip["kind"] == "sound":
-            phonemes = clip["ipa"]
-        else:
-            # Letter names are recorded from the capital letter ("L" → "el").
-            phonemes = self.tokenizer.phonemize(clip.get("spoken") or clip["text"], "en-us")
+        # Letter names are recorded from the capital letter ("L" → "el").
+        phonemes = self.tokenizer.phonemize(clip.get("spoken") or clip["text"], "en-us")
         # Takes to try, best first. The fp16 model occasionally returns NaN
         # for one speed/style pair; a nearby pair is fine.
         attempts = [(speed + ds, off) for ds in (0, -0.02, 0.03, -0.05, 0.06) for off in (0, 1)]

@@ -12,10 +12,9 @@
  * Every spoken line is also captioned on screen.
  */
 import type { Howl } from "howler";
-import { LETTER_SOUNDS } from "./content/words";
+import { emit } from "./events";
 import { ttsUrl, voiceKey, type TtsKind, type TtsVoice } from "./tts";
 import { VOICE_PACK } from "./voice-pack";
-
 
 let ctx: AudioContext | null = null;
 let soundOn = true;
@@ -136,8 +135,9 @@ function loadClip(url: string): Promise<string | null> {
 // Howler loads with the first clip rather than with the first screen.
 let howler: Promise<typeof import("howler")> | null = null;
 
-async function playClip(src: string): Promise<boolean> {
+async function playClip(src: string, interrupted: () => boolean): Promise<boolean> {
   const { Howl } = await (howler ??= import("howler"));
+  if (interrupted()) return false;
   return new Promise((resolve) => {
     let settled = false;
     const howl = new Howl({ src: [src], format: ["mp3"] });
@@ -193,8 +193,11 @@ export function canSpeak(lang: Lang): boolean {
 
 export function stopSpeaking() {
   generation += 1;
+  emit("luna.talking", { talking: false });
   current?.stop();
-  if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  // Cancelling an idle engine makes some browsers swallow the next utterance.
+  if (window.speechSynthesis.speaking || window.speechSynthesis.pending) window.speechSynthesis.cancel();
 }
 
 function deviceSpeak(text: string, lang: Lang, rate: number): Promise<void> {
@@ -227,14 +230,39 @@ interface SpeakOptions {
   rate?: number;
 }
 
+export interface SpeechPart extends SpeakOptions {
+  text: string;
+  lang: Lang;
+}
+
 /**
- * Speak one line. Resolves when finished, interrupted, or after a cap —
- * games await speech between steps, so a stalled network fetch or audio
- * engine must never freeze a game.
+ * Speak one or more parts as a single utterance ("one voice, one mouth"):
+ * starting an utterance silences whatever was being said, and an interrupted
+ * utterance never resumes with its remaining parts.
+ *
+ * Resolves true when everything was said, false when it was interrupted.
+ * Each part has a time cap — games await speech between steps, so a stalled
+ * fetch or audio engine must never freeze a game.
  */
-export function speak(text: string, lang: Lang, opts: SpeakOptions = {}): Promise<void> {
-  const cap = 6000 + text.length * 150;
-  return Promise.race([speakNow(text, lang, opts), new Promise<void>((r) => setTimeout(r, cap))]);
+export async function speakParts(parts: SpeechPart[]): Promise<boolean> {
+  stopSpeaking();
+  const my = generation;
+  if (!voiceOn) return true;
+  const said = parts.filter((p) => p.text);
+  // Fetch the later parts while the first one plays, so there's no gap.
+  preloadSpeech(said.slice(1));
+  if (said.length) emit("luna.talking", { talking: true });
+  for (const part of said) {
+    const cap = 6000 + part.text.length * 150;
+    await Promise.race([speakNow(part, my), new Promise<void>((r) => setTimeout(r, cap))]);
+    if (my !== generation) return false;
+  }
+  emit("luna.talking", { talking: false });
+  return true;
+}
+
+export function speak(text: string, lang: Lang, opts: SpeakOptions = {}): Promise<boolean> {
+  return speakParts([{ text, lang, ...opts }]);
 }
 
 /** Pre-recorded clip URL for a request, if the voice pack has it. */
@@ -243,37 +271,25 @@ export function packUrl(r: { text: string; lang: Lang; kind: TtsKind; voice: Tts
   return VOICE_PACK.has(key) ? `/voice/${key}.mp3` : null;
 }
 
-async function speakNow(text: string, lang: Lang, opts: SpeakOptions): Promise<void> {
-  if (!voiceOn || !text) return;
-  const my = ++generation;
+async function speakNow({ text, lang, ...opts }: SpeechPart, my: number): Promise<void> {
+  const interrupted = () => my !== generation;
   const kind = opts.kind ?? "line";
   const req = { text, lang, kind, voice: opts.voice ?? "guide" } as const;
   const packed = packUrl(req);
-  if (packed) {
-    current?.stop();
-    if (await playClip(packed)) return;
-    if (my !== generation) return;
-  }
+  if (packed && ((await playClip(packed, interrupted)) || interrupted())) return;
   const src = await loadClip(ttsUrl(req));
-  if (my !== generation) return;
-  current?.stop(); // never talk over ourselves
-  if (src && (await playClip(src))) return;
-  if (my !== generation) return;
-  await deviceSpeak(opts.fallbackText ?? text, lang, opts.rate ?? (kind === "line" ? (lang === "en" ? 0.85 : 1) : 0.7));
+  if (interrupted()) return;
+  if (src && ((await playClip(src, interrupted)) || interrupted())) return;
+  await deviceSpeak(opts.fallbackText ?? text, lang, opts.rate ?? (kind === "line" ? 1 : 0.8));
 }
 
 /** Speak an English word clearly. The child voice models words for the child to copy. */
-export function sayWord(en: string, voice: TtsVoice = "guide"): Promise<void> {
+export function sayWord(en: string, voice: TtsVoice = "guide"): Promise<boolean> {
   return speak(en, "en", { kind: "word", voice });
 }
 
-/** A letter's sound (not its name), e.g. "b" → /bə/. */
-export function saySound(letter: string): Promise<void> {
-  return speak(letter, "en", { kind: "sound", fallbackText: LETTER_SOUNDS[letter] ?? letter });
-}
-
 /** A letter's name, e.g. "l" → "el" — what a child hears when tapping a letter. */
-export function sayLetter(letter: string): Promise<void> {
+export function sayLetter(letter: string): Promise<boolean> {
   return speak(letter, "en", { kind: "letter", fallbackText: letter.toUpperCase() });
 }
 
@@ -286,10 +302,6 @@ export function preloadSpeech(items: { text: string; lang: Lang; kind?: TtsKind;
     if (packed) void fetch(packed).catch(() => {});
     else if (neural !== "off") void loadClip(ttsUrl(req));
   }
-}
-
-export async function speakLines(lines: { text: string; lang: Lang }[]) {
-  for (const l of lines) await speak(l.text, l.lang);
 }
 
 // Device voices load asynchronously in Chrome.

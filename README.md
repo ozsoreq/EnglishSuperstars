@@ -78,7 +78,7 @@ Debug actions change the active profile. Stars they add are labelled `debug` in 
 
 Luna's voice is pre-recorded with natural neural voices and shipped as small MP3s in `public/voice/` (~2 MB). Playback needs no API key and costs nothing, and the files are cached for offline play. The app plays, best first:
 
-1. **The voice pack.** A recording of every line in the catalog (`src/lib/lines.ts`), every word, item name and pet trick, and every letter sound.
+1. **The voice pack.** A recording of every line in the catalog (`src/lib/lines.ts`), every word, item name and pet trick, and every letter name.
 2. **Live Azure AI Speech** (`/api/tts`), if `AZURE_SPEECH_KEY` is set, for anything not in the pack.
 3. **The device's own voice**, preferring its "Natural"/"Enhanced" voices. This is only a last resort.
 

@@ -13,7 +13,7 @@ import type { ActivityType, Island } from "@/lib/content/types";
 import { dayKey } from "@/lib/dates";
 import { emit } from "@/lib/events";
 import { L } from "@/lib/lines";
-import { lunaSay } from "@/lib/luna";
+import { lunaIntro, lunaSay } from "@/lib/luna";
 import type { QuestOverride } from "@/lib/debug";
 import { buildMission, starsFor, type ActivityResult } from "@/lib/mission";
 import { completeActivity, completeMission, markWarmedUp, type MissionReward, type Profile } from "@/lib/store";
@@ -59,6 +59,19 @@ const GAME_NAMES: Record<ActivityType, { he: string; icon: string }> = {
   count: { he: "מאכילים את הדולפינה", icon: "🐟" },
   trace: { he: "מציירים אותיות", icon: "✍️" },
   greet: { he: "מה אומרים?", icon: "💬" },
+};
+
+/** What to do, in one line: Luna's caption rests on this between things she says. */
+const TASKS: Partial<Record<ActivityType, string>> = {
+  bubble: "פוצצו את הבועה שמתאימה למה ששמעתם",
+  say: "הקשיבו, ואז אמרו את המילה בקול",
+  memory: "מצאו תמונה ומילה שמתאימות",
+  train: "בחרו את האות הנכונה לקרון הריק",
+  detective: "באיזו אות מתחילה המילה?",
+  paint: "צבעו את החלק הנוצץ בצבע ששמעתם",
+  count: "תנו בדיוק את מספר הדגים ששמעתם",
+  trace: "התחילו מהנקודה הירוקה והמשיכו לפי הסדר",
+  greet: "בחרו מה אומרים באנגלית",
 };
 
 const ROLE_NAMES = { warmup: "חימום", new: "מילים חדשות", practice: "אימון" } as const;
@@ -131,7 +144,8 @@ export function Quest({
   useEffect(() => {
     if (phase.kind !== "play") return;
     const a = activities[phase.step];
-    if (a.type !== "story") void lunaSay(L.gameIntro(chapter, a.type));
+    // The story introduces itself.
+    lunaIntro(a.type === "story" ? null : a.role === "warmup" ? L.warmup() : L.gameIntro(chapter, a.type));
   }, [phase, activities, chapter]);
 
   const handledSteps = useRef(new Set<number>());
@@ -144,13 +158,13 @@ export function Quest({
     setEarned((e) => e + total);
     setStepStars((s) => [...s, starsFor(result)]);
     if (total > 0) emit("star.earned", { amount: total });
-    if (r.newlyGold.length) void lunaSay(L.wordWentGold());
+    const goldNews = r.newlyGold.length ? lunaSay(L.wordWentGold()) : null;
 
     // Every 3rd activity ends with a celebration scaled to the result.
     if (step === activities.length - 1) emit("celebrate", { size: starsFor(result) });
 
     setBetween(true);
-    await new Promise((res) => setTimeout(res, 1600));
+    await Promise.all([goldNews, new Promise((res) => setTimeout(res, 1600))]);
     setBetween(false);
     if (step + 1 < activities.length) setPhase({ kind: "play", step: step + 1 });
     else finish();
@@ -189,9 +203,8 @@ export function Quest({
         <Btn tone="ghost" onClick={exit} aria-label="חזרה למפה" className="text-2xl">
           <Emoji e="🗺️" />
         </Btn>
-        <div className="flex flex-1 flex-col items-center">
-          <span className="text-sm text-cream/70">{chapter.quest}</span>
-          <h1 className="text-xl font-bold">
+        <div className="min-w-0 flex-1 text-center">
+          <h1 className="truncate text-lg font-bold">
             <Emoji e={chapter.landmark} /> {chapter.name.he}
           </h1>
         </div>
@@ -238,6 +251,7 @@ export function Quest({
       )}
 
       <section className="relative flex flex-1 flex-col items-center px-4 pb-24 pt-3">
+        {phase.kind === "play" && <Caption className="mb-3 w-full" rest={TASKS[activities[phase.step].type]} />}
         <AnimatePresence mode="wait">
           {phase.kind === "arrive" && (
             <motion.section
@@ -275,12 +289,7 @@ export function Quest({
               animate={{ opacity: between ? 0.4 : 1, x: 0 }}
               exit={{ opacity: 0, x: 40 }}
             >
-              <Caption className="mb-1 w-full" />
-              <div className="mb-2 flex items-center gap-2 text-lg font-bold text-mint">
-                <Emoji e={GAME_NAMES[activities[phase.step].type].icon} />
-                <span>{GAME_NAMES[activities[phase.step].type].he}</span>
-                {activities[phase.step].role === "warmup" && <span className="text-sm font-normal text-cream/60">· {ROLE_NAMES.warmup}</span>}
-              </div>
+              <h2 className="sr-only">{GAME_NAMES[activities[phase.step].type].he}</h2>
               <div className="w-full flex-1" style={{ pointerEvents: between ? "none" : undefined }}>
                 {(() => {
                   const Game = GAMES[activities[phase.step].type];
