@@ -52,7 +52,10 @@ export function PaintPicture({ activity, chapter, onDone }: GameProps) {
   useEffect(() => {
     if (!target) return;
     setReveal(false);
-    busy.current = false;
+    // The pots just swapped under the child's finger: ignore a trailing tap.
+    busy.current = true;
+    const t = setTimeout(() => (busy.current = false), 350);
+    return () => clearTimeout(t);
   }, [target]);
   usePrompt(round, rounds.length, () => void (target && hearWord(target)));
 
@@ -95,11 +98,14 @@ export function PaintPicture({ activity, chapter, onDone }: GameProps) {
               stroke={butterfly ? "#1D1F45" : color ?? "#ffffff22"}
               strokeWidth={butterfly ? 2.5 : 10}
               strokeLinecap="round"
+              // Never animate the dash: on its way to 0 it becomes millions of
+              // microscopic dashes and the browser freezes for minutes.
+              strokeDasharray={active ? (butterfly ? "4 4" : "6 6") : undefined}
               initial={false}
               animate={
                 active && !reduce
-                  ? { opacity: [0.45, 1, 0.45], strokeDasharray: butterfly ? "4 4" : "6 6" }
-                  : { opacity: 1, strokeDasharray: "0 0", scale: color ? [1, 1.04, 1] : 1 }
+                  ? { opacity: [0.45, 1, 0.45], scale: 1 }
+                  : { opacity: 1, scale: color ? [1, 1.04, 1] : 1 }
               }
               transition={active ? { duration: 1.4, repeat: Infinity } : { duration: 0.4 }}
               style={{ transformOrigin: "100px 80px" }}

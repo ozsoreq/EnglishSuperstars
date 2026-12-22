@@ -35,6 +35,8 @@ children play.
 | --- | --- |
 | Instructions appeared in two or three places at once. | One place: Luna's caption, which rests on the task |
 | On the map, Luna's bubble covered the stop to tap. The next stop was grey, like the locked ones. | Luna moved below the map; the next stop is gold; one big button starts it |
+| Painting could freeze the whole page for minutes (a dashed outline shrinking to nothing). | Fixed: 40 of 40 runs finish; before, 5 of 24 froze |
+| A tap as the screen changed could press the next button or pot. | New choices ignore taps for a moment |
 | The map slid into place on load, so early taps missed. | Opens in place |
 | Luna covered shop buttons and the first island. | She sits inside the camp scene, and beside the sea chart |
 | A new journal was a wall of question marks. | Words met, a count, and "N more" |

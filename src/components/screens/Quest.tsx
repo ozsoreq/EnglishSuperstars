@@ -116,6 +116,13 @@ export function Quest({
   const [firstVisit] = useState(visits === 0);
   const hebrewFirst = island.index < 4;
   const done = useRef(false);
+  // A tap meant for the game must not press "next" on the screen that replaces it.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    setSettled(false);
+    const t = setTimeout(() => setSettled(true), 800);
+    return () => clearTimeout(t);
+  }, [phase.kind]);
 
   useEffect(() => () => stopSpeaking(), []);
 
@@ -333,7 +340,7 @@ export function Quest({
                   </div>
                 </motion.div>
               )}
-              <Btn tone="gold" className="px-10 text-2xl" onClick={() => setPhase({ kind: "stars" })}>
+              <Btn tone="gold" className="px-10 text-2xl" style={{ pointerEvents: settled ? undefined : "none" }} onClick={() => setPhase({ kind: "stars" })}>
                 הלאה ⭐
               </Btn>
             </motion.section>
