@@ -184,7 +184,7 @@ export function Quest({
       void lunaSay(L.resolved(chapter), { englishFirst: !hebrewFirst });
     } else {
       emit("celebrate", { size: 2 });
-      void lunaSay(L.shinesMore(chapter));
+      void lunaSay(L.shinesMore());
     }
     setTimeout(() => {
       if (bonus > 0) emit("star.earned", { amount: bonus });
@@ -269,7 +269,7 @@ export function Quest({
                 <Emoji e={chapter.landmark} size="1em" />
               </motion.div>
               <div className="max-w-md">
-                <p className="text-xl leading-relaxed">{firstVisit ? chapter.problem.he : `חזרנו ל${chapter.name.he}!`}</p>
+                <p className="text-xl leading-relaxed">{firstVisit ? chapter.problem.he : `חזרנו אל ${chapter.name.he}!`}</p>
                 <p className="mt-2 text-2xl font-bold text-lavender">
                   <En>{firstVisit ? chapter.problem.en : "Welcome back!"}</En>
                 </p>

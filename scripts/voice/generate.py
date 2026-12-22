@@ -33,7 +33,7 @@ LINES = ROOT / "scripts" / "voice" / "lines.json"
 EN_VOICES = {"guide": "af_heart", "child": "af_bella"}
 # Natural speech for lines; words only a little slower. Stretching a single
 # word further flattens its melody, which is what sounds robotic.
-EN_SPEED = {"line": 1.0, "word": 0.9, "letter": 0.9}
+EN_SPEED = {"line": 1.0, "word": 0.86, "letter": 0.9}
 SR = 24_000
 
 
@@ -49,7 +49,7 @@ def voice_key(lang: str, kind: str, voice: str, text: str) -> str:
 def tidy(audio: np.ndarray) -> np.ndarray:
     """Trim silence, add a short natural pad, even out loudness."""
     a = np.asarray(audio, dtype=np.float32).reshape(-1)
-    loud = np.flatnonzero(np.abs(a) > 0.01)
+    loud = np.flatnonzero(np.abs(a) > 0.003)  # low enough to keep a soft "h" or final "f"
     if loud.size:
         a = a[max(0, loud[0] - int(0.03 * SR)) : loud[-1] + int(0.08 * SR)]
     # Same loudness for every clip (not same peak), so Luna doesn't jump
@@ -80,6 +80,7 @@ class KokoroEnglish:
     """
 
     FRAME = 600  # samples per duration frame at 24 kHz
+    H_LEAD = 3
 
     def __init__(self) -> None:
         import onnxruntime as ort
@@ -121,7 +122,10 @@ class KokoroEnglish:
         dur = np.asarray(dur).ravel().astype(int)
         # Keep 1 frame before the first phoneme for a natural onset, and
         # 4 frames of the end pad for the final consonant's release.
-        start = max(0, dur[0] - 1) * self.FRAME
+        # A breathy "h" starts before its token does: give it more, or "hat"
+        # turns into "at".
+        lead = self.H_LEAD if phonemes.startswith("h") else 1
+        start = max(0, dur[0] - lead) * self.FRAME
         end = min(len(wav), (int(dur[:-1].sum()) + min(4, int(dur[-1]))) * self.FRAME)
         return wav[start:end]
 

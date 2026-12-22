@@ -11,7 +11,9 @@ children play.
 | No Hebrew line had a recording, so the phone's built-in voice read all of them, alternating with the natural English voice. **This was the biggest cause.** | Fixed: every Hebrew line is recorded, in Luna's own English voice |
 | Each game's introduction was cut off after a moment by the first word. | Fixed: the first prompt waits for the introduction |
 | An interrupted line came back: its English half played over the next line, and the phone's Hebrew voice could overlap a recording. | Fixed: one utterance at a time |
-| Single words were stretched to 82% speed, which flattens their melody. | Fixed: words 90%, sentences 100%, re-recorded |
+| The soft "h" was trimmed off, so "hat" sounded like "cat". | Fixed, found by transcribing every English word back |
+| Some Hebrew lines had grammar slips ("להמגדלור"). | Corrected |
+| Single words were stretched to 82% speed, which flattens their melody. | Fixed: words 86%, sentences 100%, re-recorded |
 | Volume jumped between clips. | Fixed: clips are levelled to the same loudness |
 | The same few praise clips repeated, sometimes back to back. | Fixed: six, never the same twice in a row |
 | Luna's mouth never moved. | Fixed: it moves while anyone speaks |

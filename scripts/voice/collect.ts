@@ -26,7 +26,9 @@ for (const line of allLines()) {
 
 const trainWords = ISLANDS.flatMap((i) => i.chapters.flatMap((c) => (c.trainWords ?? []).map((t) => t.word)));
 const words = [...ALL_WORDS.map((w) => w.en), ...trainWords, ...DETECTIVE_WORDS.map((w) => w.en), ...ALL_ITEMS.map((i) => i.en), ...PET_TRICKS.map((t) => t.en)];
-for (const w of words) add({ text: w, lang: "en", kind: "word", voice: "guide" });
+// Said flat, "no" comes out as "now".
+const spoken = (w: string) => (w === "no" ? "no!" : undefined);
+for (const w of words) add({ text: w, lang: "en", kind: "word", voice: "guide" }, spoken(w));
 for (const w of ALL_WORDS) add({ text: w.en, lang: "en", kind: "word", voice: "child" });
 // The phonemizer reads a capital letter as its name ("L" → /ɛl/).
 for (const letter of LETTERS) add({ text: letter, lang: "en", kind: "letter", voice: "guide" }, letter.toUpperCase());

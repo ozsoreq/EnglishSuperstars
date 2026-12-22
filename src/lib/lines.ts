@@ -44,12 +44,12 @@ export const L = {
 
   // Quest
   problem: (c: Chapter): Line => ({ he: c.problem.he, en: c.problem.en }),
-  welcomeBack: (c: Chapter): Line => ({ he: `חזרנו ל${c.name.he}! בואו נתאמן כדי שהקסם יישאר חזק.`, en: "Welcome back!" }),
+  welcomeBack: (c: Chapter): Line => ({ he: `חזרנו אל ${c.name.he}! בואו נתאמן כדי שהקסם יישאר חזק.`, en: "Welcome back!" }),
   warmup: (): Line => ({ he: "קודם חימום קצר, עם מילים שכבר פגשנו!" }),
   gameIntro: (c: Chapter, g: GameType): Line => ({ he: c.gameIntro[g] }),
   wordWentGold: (): Line => ({ he: "מילה הפכה לזהב בספר המילים!" }),
   resolved: (c: Chapter): Line => ({ he: c.resolved.he, en: c.resolved.en }),
-  shinesMore: (c: Chapter): Line => ({ he: `${c.name.he} זוהר עוד יותר!`, en: "Great job!" }),
+  shinesMore: (): Line => ({ he: "הקסם כאן זוהר עוד יותר!", en: "Great job!" }),
   islandDone: (isl: Island): Line => ({ he: `סיימתם את כל ${isl.name.he}! קיבלתם גביע וחמישים כוכבים!`, en: "You did it, superstar!" }),
   missionDone: (): Line => ({ he: "המשימה של היום הושלמה! עכשיו אפשר לבחור: לבזבז כוכבים, או להמשיך לחקור.", en: "Done for today!" }),
   wellDone: (): Line => ({ he: "כל הכבוד! מה עושים עכשיו?", en: "Well done!" }),
@@ -80,7 +80,7 @@ export const L = {
   countMore: (): Line => ({ he: "עוד לא! הקשיבו שוב והוסיפו דגים." }),
   countLess: (): Line => ({ he: "יותר מדי! לחצו על דג בדלי כדי להחזיר אותו." }),
   countTogether: (): Line => ({ he: "בואו נספור יחד!" }),
-  countYum: (): Line => ({ he: "יאמי! בדיוק נכון.", en: "Yummy!" }),
+  countYum: (): Line => ({ he: "טעים! בדיוק נכון.", en: "Yummy!" }),
 
   // Letter Trace
   traceNext: (): Line => ({ he: "הנקודה הירוקה היא הבאה בתור!" }),
@@ -141,7 +141,8 @@ export function allLines(): Line[] {
     ...chapters.map((c) => L.greetQuest(name, c)),
     ...chapters.map((c) => L.fogChapter(c)),
     ...ISLANDS.map((i) => L.fogIsland(i)),
-    ...chapters.flatMap((c) => [L.problem(c), L.welcomeBack(c), L.resolved(c), L.shinesMore(c), L.restore(c)]),
+    ...chapters.flatMap((c) => [L.problem(c), L.welcomeBack(c), L.resolved(c), L.restore(c)]),
+    L.shinesMore(),
     ...chapters.flatMap((c) => games.filter((g) => c.gameIntro[g]).map((g) => L.gameIntro(c, g))),
     L.warmup(),
     L.wordWentGold(),
