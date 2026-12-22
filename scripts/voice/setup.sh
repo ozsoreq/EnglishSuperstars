@@ -3,6 +3,8 @@
 #  - Kokoro-82M (Apache-2.0) fp16 ONNX weights, from the npm package kokoro-fp16-shards
 #  - Kokoro voice styles, from the npm package kokoro-local-runtime
 #  - A Python venv with kokoro-onnx (tokenizer + bundled espeak-ng) and soundfile
+#  - BlueV3 (Hebrew voice, ~1.7 GB) and a Hebrew recogniser that checks it, from
+#    Hugging Face, in a second venv (needs Python 3.12+ and huggingface.co)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 dir="$root/.cache/voice"
@@ -42,4 +44,15 @@ m.graph.output.append(helper.make_tensor_value_info(name, info[name].type.tensor
 onnx.save(m, "kokoro-fp16-dur.onnx")
 PY
 fi
+if [ ! -x blue/bin/python ]; then
+  python3 -m venv blue
+fi
+blue/bin/pip install -q "blue-onnx==3.1.0" "faster-whisper>=1.2" librosa
+# Pinned: luna-he.json only works with this release of the model.
+HF_HUB_DISABLE_XET=1 blue/bin/python - <<'PY'
+from huggingface_hub import snapshot_download
+snapshot_download("notmax123/BlueV3-onnx", revision="e9fbcd90b01e0f265c176ce00533bb14fc329944",
+                  allow_patterns=["onnx/*", "frontend/renikud/*", "LICENSE*"], local_dir="bluev3")
+snapshot_download("ivrit-ai/whisper-large-v3-turbo-ct2", local_dir="whisper-he")
+PY
 echo "Voice generator ready in .cache/voice"

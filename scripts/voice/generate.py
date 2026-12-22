@@ -5,9 +5,8 @@ public/voice/<id>.mp3, and src/lib/voice-pack.ts lists what exists.
 
   English  Kokoro-82M (Apache-2.0), offline. Luna = af_heart (warm adult
            female); the child model voice = af_bella.
-  Hebrew   Google Cloud Text-to-Speech, when GOOGLE_TTS_API_KEY is set
-           (prefers Chirp 3 HD, then Neural2, then WaveNet female voices).
-           Without a key Hebrew is skipped and the app keeps its fallback.
+  Hebrew   BlueV3, offline, speaking in Luna's own English voice, and checked
+           by transcribing every take (see hebrew.py).
 
 Existing clips are kept (pass --force to re-record); clips no longer in the
 list are removed. Run via `npm run voice` after `npm run voice:setup`.
@@ -15,12 +14,11 @@ list are removed. Run via `npm run voice` after `npm run voice:setup`.
 from __future__ import annotations
 
 import argparse
-import base64
 import json
-import os
+import subprocess
 import sys
+import tempfile
 import time
-import urllib.request
 from pathlib import Path
 
 import numpy as np
@@ -146,43 +144,18 @@ class KokoroEnglish:
         raise RuntimeError(f"Kokoro produced implausible audio for {clip['text']!r} ({len(last) / SR:.2f}s)")
 
 
-class GoogleHebrew:
-    API = "https://texttospeech.googleapis.com/v1"
-
-    def __init__(self, key: str) -> None:
-        self.key = key
-        self.voice = os.environ.get("GOOGLE_TTS_VOICE_HE") or self._pick_voice()
-        print(f"Hebrew voice: {self.voice}")
-
-    def _call(self, path: str, body: dict | None = None) -> dict:
-        req = urllib.request.Request(
-            f"{self.API}/{path}{'&' if '?' in path else '?'}key={self.key}",
-            data=json.dumps(body).encode() if body is not None else None,
-            headers={"Content-Type": "application/json"},
-        )
-        with urllib.request.urlopen(req, timeout=60) as res:
-            return json.load(res)
-
-    def _pick_voice(self) -> str:
-        voices = self._call("voices?languageCode=he-IL").get("voices", [])
-        female = [v["name"] for v in voices if v.get("ssmlGender") == "FEMALE"]
-        for tier in ("Chirp3-HD", "Neural2", "Wavenet"):
-            match = [n for n in female if tier in n]
-            if match:
-                return sorted(match)[0]
-        if not female:
-            raise RuntimeError("No Hebrew voices returned by Google TTS")
-        return sorted(female)[0]
-
-    def synth_mp3(self, clip: dict) -> bytes:
-        body = {
-            "input": {"text": clip["text"]},
-            "voice": {"languageCode": "he-IL", "name": self.voice},
-            "audioConfig": {"audioEncoding": "MP3", "sampleRateHertz": SR, "speakingRate": 0.95},
-        }
-        if "Chirp3-HD" in self.voice:
-            body["audioConfig"].pop("speakingRate")  # not supported by Chirp 3 HD
-        return base64.b64decode(self._call("text:synthesize", body)["audioContent"])
+def record_hebrew(clips: list[dict]) -> None:
+    """Hebrew runs in its own venv (hebrew.py); level and encode its takes here."""
+    python = CACHE / "blue" / "bin" / "python"
+    if not python.exists():
+        raise SystemExit("Run `npm run voice:setup` first (installs the Hebrew voice).")
+    with tempfile.TemporaryDirectory() as tmp:
+        todo = Path(tmp) / "clips.json"
+        todo.write_text(json.dumps(clips))
+        subprocess.run([str(python), str(Path(__file__).with_name("hebrew.py")), str(todo), tmp], check=True)
+        for c in clips:
+            audio, _ = sf.read(Path(tmp) / f"{c['key']}.wav", dtype="float32")
+            sf.write(OUT / f"{c['key']}.mp3", tidy(audio), SR, format="MP3", compression_level=0.25)
 
 
 def main() -> int:
@@ -198,12 +171,9 @@ def main() -> int:
 
     OUT.mkdir(parents=True, exist_ok=True)
     english = None
-    google_key = os.environ.get("GOOGLE_TTS_API_KEY")
-    hebrew = GoogleHebrew(google_key) if google_key and args.lang != "en" else None
-    if not hebrew and args.lang != "en":
-        print("GOOGLE_TTS_API_KEY not set: skipping Hebrew (the app falls back for those lines).")
+    hebrew: list[dict] = []
 
-    made = kept = skipped = 0
+    made = kept = 0
     t0 = time.time()
     for c in clips:
         path = OUT / f"{c['key']}.mp3"
@@ -216,14 +186,14 @@ def main() -> int:
         if c["lang"] == "en":
             english = english or KokoroEnglish()
             sf.write(path, english.synth(c), SR, format="MP3", compression_level=0.25)
-        elif hebrew:
-            path.write_bytes(hebrew.synth_mp3(c))
         else:
-            skipped += 1
-            continue
+            hebrew.append(c)
         made += 1
         if made % 25 == 0:
             print(f"  {made} recorded…")
+
+    if hebrew:
+        record_hebrew(hebrew)
 
     wanted = {c["key"] for c in clips}
     for f in OUT.glob("*.mp3"):
@@ -237,7 +207,7 @@ def main() -> int:
     )
     (OUT / "manifest.json").write_text(json.dumps([f"/voice/{k}.mp3" for k in present]) + "\n")
     size = sum(f.stat().st_size for f in OUT.glob("*.mp3")) / 1e6
-    print(f"Recorded {made}, kept {kept}, skipped {skipped} in {time.time() - t0:.0f}s — {len(present)} clips, {size:.1f} MB")
+    print(f"Recorded {made}, kept {kept} in {time.time() - t0:.0f}s — {len(present)} clips, {size:.1f} MB")
     return 0
 
 

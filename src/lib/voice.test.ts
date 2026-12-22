@@ -26,6 +26,14 @@ describe("voice pack", () => {
     expect(missing).toEqual([]);
   });
 
+  it("has a recording for every Hebrew line, so the phone's own voice never speaks for Luna", () => {
+    const missing = allLines()
+      .map((l) => l.heSpeak ?? l.he)
+      .filter((text): text is string => Boolean(text))
+      .filter((text) => !VOICE_PACK.has(voiceKey({ text, lang: "he", kind: "line", voice: "guide" })));
+    expect(missing).toEqual([]);
+  });
+
   it("ships a file for every id it lists", () => {
     const listed = JSON.parse(readFileSync("public/voice/manifest.json", "utf8")) as string[];
     expect(listed.length).toBe(VOICE_PACK.size);

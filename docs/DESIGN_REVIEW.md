@@ -8,7 +8,7 @@ children play.
 
 | Finding | Status |
 | --- | --- |
-| No Hebrew line has a recording, so the phone's built-in voice reads all of them, alternating with the natural English voice. **This is the biggest cause.** | See "Hebrew voice" in the README |
+| No Hebrew line had a recording, so the phone's built-in voice read all of them, alternating with the natural English voice. **This was the biggest cause.** | Fixed: every Hebrew line is recorded, in Luna's own English voice |
 | Each game's introduction was cut off after a moment by the first word. | Fixed: the first prompt waits for the introduction |
 | An interrupted line came back: its English half played over the next line, and the phone's Hebrew voice could overlap a recording. | Fixed: one utterance at a time |
 | Single words were stretched to 82% speed, which flattens their melody. | Fixed: words 90%, sentences 100%, re-recorded |

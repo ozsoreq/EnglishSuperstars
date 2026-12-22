@@ -120,7 +120,7 @@ function nextPraise(): number {
 
 /** Little situations for the greetings game, keyed by the word that fits. */
 export const GREET_SCENES: Record<string, { he: string; friend: string; prop?: string; action: "arrive" | "leave" | "give" | "offer" | "ask" }> = {
-  hello: { he: "הארנבת הגיעה לבקר! מה אומרים כשנפגשים?", friend: "🐰", action: "arrive" },
+  hello: { he: "הארנבת הגיעה אלינו! מה אומרים כשנפגשים?", friend: "🐰", action: "arrive" },
   goodbye: { he: "הדוב הולך הביתה. מה אומרים כשנפרדים?", friend: "🐻", action: "leave" },
   "thank-you": { he: "הינשוף הביא לכם מתנה! מה אומרים?", friend: "🦉", prop: "🎁", action: "give" },
   yes: { he: "הדולפינה שואלת: רוצים עוגייה? אתם רוצים! מה עונים?", friend: "🐬", prop: "🍪", action: "offer" },

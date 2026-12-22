@@ -87,23 +87,24 @@ Luna's voice is pre-recorded with natural neural voices and shipped as small MP3
 | Luna in English, model words | Kokoro-82M `af_heart`, a warm adult female voice (Apache-2.0, generated offline) |
 | Child model voice in "Say It to Luna" | Kokoro `af_bella` |
 | Letter names | Kokoro, "l" is said "el" |
-| Luna in Hebrew | Google Cloud TTS he-IL (Chirp 3 HD, else Neural2/WaveNet), recorded once with `GOOGLE_TTS_API_KEY` |
+| Luna in Hebrew | The same Luna: BlueV3 speaking in a voice made from her English one (`scripts/voice/luna-he.json`), generated offline |
 
 Kokoro tends to invent a short vowel in the silent padding before a word ("a-blue"). `voice:setup` builds a copy of the model that also outputs per-phoneme durations, and the generator cuts each clip at the first real phoneme.
 
 **Recording the pack**
 
 ```bash
-npm run voice:setup                         # once: Kokoro weights + voices from npm, Python venv in .cache/voice
-npm run voice                               # English (offline); skips Hebrew without a key
-GOOGLE_TTS_API_KEY=… npm run voice          # also records the Hebrew lines (~10k characters)
+npm run voice:setup      # once: downloads the voices (~3.5 GB) into .cache/voice; needs Python 3.12+ and huggingface.co
+npm run voice            # records whatever is missing, English and Hebrew
 ```
 
 `scripts/voice/collect.ts` lists every clip from the same catalog the screens use. `scripts/voice/generate.py` records whatever is missing, checks each clip's length and loudness, trims and normalises it, prunes stale files, and writes `src/lib/voice-pack.ts`.
 
-When you add or change a line, put it in `src/lib/lines.ts` and run `npm run voice`. Tests fail if an English line has no recording, or if a screen passes Luna a literal string.
+When you add or change a line, put it in `src/lib/lines.ts` and run `npm run voice`. Every Hebrew take is transcribed back by a speech recogniser and redone if it was misread; the script lists any clip still in doubt, so listen to those. Tests fail if any line has no recording, or if a screen passes Luna a literal string.
 
 The child's name appears in captions but is never spoken, so it is never sent to any voice service.
+
+Licences: BlueV3 is MIT, but its audio decoder is OpenRAIL-M, which requires saying that the speech is machine-generated. The parent area does; keep that line.
 
 ## Pictures
 
